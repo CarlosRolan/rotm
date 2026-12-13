@@ -189,7 +189,8 @@ func reset_feet() -> void:
 		f.swinging = false
 
 
-## The body was lifted onto a step; keep the hips visually where they were and ease up.
+## The body was moved onto a step, up or down (dy < 0); keep the hips visually where they
+## were and ease them there.
 func stepped_up(dy: float) -> void:
 	_step_offset -= dy
 

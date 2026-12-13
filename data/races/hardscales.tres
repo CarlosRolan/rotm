@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="RaceData" format=3]
+
+[ext_resource type="Script" path="res://scripts/races/race_data.gd" id="1_data"]
+[ext_resource type="PackedScene" path="res://scenes/menus/race_select/backgrounds/hardscales_bg.tscn" id="2_bg"]
+
+[resource]
+script = ExtResource("1_data")
+id = "hardscales"
+height_m = 2.0
+mesh_name = "mesh_hardscale"
+fallback_model = "res://imported_models/test_models/saurian-test-dummy-proxy/saurian-test-dummy-proxy.glb"
+background = ExtResource("2_bg")
+accent = Color(0.88, 0.28, 0.18, 1)
+creator_sliders = PackedStringArray("muscle", "bone", "scales")
+creator_faces = 5
+creator_slots = PackedStringArray("headcrest", "spines", "tail", "eyes")
+creator_accessories = PackedStringArray("nosehorn", "jawhorns")
+creator_memories = PackedStringArray("facescar", "crestscar")
+creator_palette = "res://data/palettes/hardscales.json"
+creator_defaults = {
+"bone": 0.3,
+"headcrest": 0,
+"spines": 1,
+"tail": 1
+}

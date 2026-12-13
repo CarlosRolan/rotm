@@ -6,7 +6,10 @@ extends Node3D
 ##   ramps 10..50 degrees ............ east (+X)
 ##   stepping-stone paths ............ west (-X)
 ##   rocky field ..................... north, through the gate
-##   stairs (0.2 m and 0.4 m steps) .. north-east
+##   stairs, 0.10..0.60 m steps ...... north-east, a row of ten (x 36..67, z -3)
+##   irregular, growing, narrow, deep
+##   and spiral stairs ............... behind them (z -27)
+##   single curbs 0.05..0.60 m ....... east, south of the stairs (x 46..72, z 4)
 ##   climbing walls 0.6..3.2 m ....... south (+Z), behind the ruins
 ##
 ## Debug: run with `-- --screenshot=<file.png>` to save frames and quit. Options:
@@ -20,6 +23,10 @@ extends Node3D
 ## the race selection, the level plays the chosen race's model (Session autoload).
 
 const GROUND_SIZE := 160.0
+## Foot of the first staircase of each row (tools/gait_test.gd walks them from here).
+const STAIRS_ORIGIN := Vector3(36, 0, -3)
+const STAIRS_SPACING := 3.4
+const ODD_STAIRS_ORIGIN := Vector3(36, 0, -27)
 
 var _grass: StandardMaterial3D
 var _dirt: StandardMaterial3D
@@ -39,11 +46,15 @@ func _ready() -> void:
 	_build_wall_gate(Vector3(0, 0, -14))
 	_build_ruins(Vector3(0, 0, 12))
 	_build_ramps(Vector3(10, 0, -3))
-	_build_stairs(Vector3(36, 0, -3))
+	_build_stairs(STAIRS_ORIGIN)
+	_build_odd_stairs(ODD_STAIRS_ORIGIN)
+	_build_curbs(Vector3(46, 0, 4))
 	_build_stepping_stones(Vector3(-10, 0, -2))
 	_build_rocky_field(Vector3(0, 0, -26), Vector2(18, 18))
 	_build_climb_walls(Vector3(-15, 0, 24))
 	_build_tunnel(Vector3(-36, 0, 8), 10.0)
+	if Session.race:
+		Session.apply_look($Player/SaurusRig, Session.race)
 
 	var args := _user_args()
 	if args.has("screenshot"):
@@ -65,14 +76,14 @@ func _show_race_banner() -> void:
 	var box := VBoxContainer.new()
 	box.position = Vector2(28, 22)
 	layer.add_child(box)
-	var name_label := MenuTheme.label(Session.race.display_name, 30, Session.race.accent)
+	var name_label := MenuTheme.label(Session.race.text("name"), 30, Session.race.accent)
 	name_label.add_theme_constant_override("outline_size", 6)
 	box.add_child(name_label)
 	if Session.notice != "":
 		var notice := MenuTheme.label(Session.notice, 16, Color(1.0, 0.75, 0.42))
 		notice.add_theme_constant_override("outline_size", 5)
 		box.add_child(notice)
-	var hint := MenuTheme.label("Tab: modelos y menú principal", 14, MenuTheme.MUTED)
+	var hint := MenuTheme.label(I18n.t("level.hint"), 14, MenuTheme.MUTED)
 	hint.add_theme_constant_override("outline_size", 4)
 	box.add_child(hint)
 	var fade := create_tween()
@@ -153,16 +164,88 @@ func _build_ramps(origin: Vector3) -> void:
 		_label(Vector3(x, 0.6, origin.z + 0.8), "%d°" % angles[i])
 
 
-## Two staircases: 0.2 m steps (stepped automatically) and 0.4 m steps (near the limit).
+## Staircases side by side, each with its own step height, all about 1.8 m tall. Steps up
+## to the player's max_step_height (0.45 m) are climbed by walking; higher ones need Space.
 func _build_stairs(origin: Vector3) -> void:
-	for s in 2:
-		var rise := 0.2 if s == 0 else 0.4
-		var steps := 8 if s == 0 else 5
-		var x := origin.x + s * 5.0
-		for i in steps:
-			var h := rise * (i + 1)
-			_block(Vector3(x, h * 0.5, origin.z - 0.4 - i * 0.8), Vector3(3.0, h, 0.8), _bricks)
-		_label(Vector3(x, 0.6, origin.z + 0.8), "%.1f m" % rise)
+	var rises: Array[float] = [0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.60]
+	for i in rises.size():
+		var steps: Array[float] = []
+		steps.resize(roundi(1.8 / rises[i]))
+		steps.fill(rises[i])
+		var foot := origin + Vector3(i * STAIRS_SPACING, 0, 0)
+		_staircase(foot, steps, 0.45)
+		_label(foot + Vector3(0, 0.6, 0.8), "%.2f m" % rises[i])
+
+
+## Staircases that break the pattern: irregular steps, steps that grow 5 cm at a time (to
+## find the limit), very narrow and very deep treads, and a spiral.
+func _build_odd_stairs(origin: Vector3) -> void:
+	var irregular: Array[float] = [0.15, 0.35, 0.10, 0.40, 0.20, 0.30, 0.05, 0.45, 0.25]
+	_staircase(origin, irregular, 0.6)
+	_label(origin + Vector3(0, 0.6, 0.8), I18n.t("level.irregular"))
+
+	var growing: Array[float] = []
+	for i in 11:
+		growing.append(0.05 * (i + 1))
+	_staircase(origin + Vector3(4.5, 0, 0), growing, 0.6)
+	_label(origin + Vector3(4.5, 0.6, 0.8), I18n.t("level.progressive"))
+
+	var even: Array[float] = []
+	even.resize(8)
+	even.fill(0.2)
+	_staircase(origin + Vector3(9.0, 0, 0), even, 0.25)
+	_label(origin + Vector3(9.0, 0.6, 0.8), I18n.t("level.tread", ["0.25"]))
+	_staircase(origin + Vector3(13.5, 0, 0), even, 1.2)
+	_label(origin + Vector3(13.5, 0.6, 0.8), I18n.t("level.tread", ["1.2"]))
+
+	_build_spiral(origin + Vector3(22.0, 0, -5.0), 20, 0.2)
+
+
+## One staircase heading north (-Z) from `foot`: up the given step heights, across a
+## landing and down the far side with the same steps in reverse, so stepping down is
+## tested too. Steps are solid columns from the ground, in alternating materials so each
+## one reads clearly.
+func _staircase(foot: Vector3, rises: Array[float], tread: float, width := 2.4, landing := 1.6) -> void:
+	var tops: Array[float] = []
+	var h := 0.0
+	for rise in rises:
+		h += rise
+		tops.append(h)
+	var z := foot.z
+	for i in tops.size():
+		_block(Vector3(foot.x, tops[i] * 0.5, z - tread * 0.5), Vector3(width, tops[i], tread), _bricks if i % 2 == 0 else _stone)
+		z -= tread
+	_block(Vector3(foot.x, h * 0.5, z - landing * 0.5), Vector3(width, h, landing), _dark_bricks)
+	z -= landing
+	for i in range(tops.size() - 2, -1, -1):
+		_block(Vector3(foot.x, tops[i] * 0.5, z - tread * 0.5), Vector3(width, tops[i], tread), _bricks if i % 2 == 0 else _stone)
+		z -= tread
+
+
+## Spiral staircase around a pillar, one full turn, to test climbing while turning.
+func _build_spiral(center: Vector3, steps: int, rise: float) -> void:
+	var turn := TAU / steps
+	for i in steps:
+		var a := i * turn
+		var h := rise * (i + 1)
+		var out := Vector3(sin(a), 0, cos(a))
+		_block(center + out * 1.45 + Vector3(0, h * 0.5, 0), Vector3(0.8, h, 1.9), _bricks if i % 2 == 0 else _stone,
+				Vector3(0, a, 0))
+	# Landing one step above the last, over the first steps (there is headroom below).
+	var top := rise * (steps + 1)
+	var landing_dir := Vector3(sin(turn), 0, cos(turn))
+	_block(center + landing_dir * 1.45 + Vector3(0, top - 0.15, 0), Vector3(1.8, 0.3, 1.9), _dark_bricks, Vector3(0, turn, 0))
+	_pillar(center, 0.55, top + 0.8)
+	_label(center + Vector3(0, 0.6, 2.9), I18n.t("level.spiral", [rise]))
+
+
+## Single blocks from 0.05 m to 0.60 m in 5 cm steps, to try one step up and down at a time.
+func _build_curbs(origin: Vector3) -> void:
+	for i in 12:
+		var h := 0.05 * (i + 1)
+		var pos := origin + Vector3(i * 2.4, 0, 0)
+		_block(pos + Vector3(0, h * 0.5, 0), Vector3(1.6, h, 1.6), _stone if i % 2 == 0 else _bricks)
+		_label(pos + Vector3(0, 0.75, 1.3), "%.2f" % h)
 
 
 ## Three stepping-stone paths heading north: low, medium and high/irregular stones.

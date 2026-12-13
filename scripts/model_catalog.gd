@@ -4,7 +4,7 @@ class_name ModelCatalog
 ## new rigged mesh shows up in the menu just by dropping it in. Unrigged meshes are skipped.
 
 const ROOT := "res://imported_models"
-const DEFAULT_MODEL := "res://imported_models/Crystal_Sentinel/Crystal_Sentinel.glb"
+const DEFAULT_MODEL := "res://imported_models/test_models/Running/Running.glb"
 const SETTINGS_PATH := "user://test_model.cfg"
 const REQUIRED_BONES := ["mixamorig_Hips", "mixamorig_LeftUpLeg", "mixamorig_LeftLeg",
 		"mixamorig_LeftFoot", "mixamorig_RightUpLeg", "mixamorig_RightLeg", "mixamorig_RightFoot"]

@@ -1,139 +1,161 @@
-# Menús: portada y selección de raza
+# Menus: title screen and race selection
 
-Cómo se entra al juego, cómo funciona la pantalla de selección de raza y dónde está cada
-cosa. El lore de las razas está en `docs/lore/kaurkas.md` y la dirección de arte en
-`docs/arte/estilo_artistico.md`.
+How you get into the game, how the race selection screen works and where each thing is. The
+race lore is in `docs/lore/kaurkas.md` and the art direction in `docs/art/art_style.md`.
 
-## Flujo
+## Flow
 
 ```text
-Portada (start_menu)
-  ├─ Start ─► Selección de raza ─► Entrar ─► Escena de pruebas con el modelo de esa raza
-  ├─ Debug ─────────────────────────────► Escena de pruebas con el modelo de siempre
-  └─ Salir
+Title screen (start_menu)
+  ├─ Start ─► Race selection ─► Enter ─► Test level with that race's model
+  ├─ Debug ─────────────────────────────► Test level with the usual model
+  ├─ Settings ─► Settings (language)
+  └─ Quit
 ```
 
-- **La portada es la escena principal del proyecto.** Al darle a Play en Godot se abre la
-  portada.
-- **Debug** entra con el último modelo elegido en el menú Tab de la escena de pruebas, o el
-  Crystal Sentinel por defecto.
-- **En la escena de pruebas, Tab** abre el menú de modelos, que tiene un botón **Menú
-  principal** para volver a la portada.
-- Para abrir la escena de pruebas directamente (F6 en el editor), se comporta como Debug.
+- **The title screen is the project's main scene.** Pressing Play in Godot opens it.
+- **Debug** goes in with the last model picked in the test level's Tab menu, or `Running`
+  by default.
+- **In the test level, Tab** opens the model menu, which has a **Main menu** button to go
+  back to the title screen.
+- Opening the test level directly (F6 in the editor) behaves like Debug.
 
-## Pantalla de selección de raza
+## Race selection screen
 
-- **Izquierda:** las tres subrazas: Tiemblatierras, Escamaduras y Sonrientes.
-- **Centro:** el visor del modelo, sobre un fondo propio de cada raza.
-- **Derecha:** nombre, epíteto, descripción de lore, altura y en qué destaca.
-- **Abajo:**
-  - las animaciones del modelo, o "pose por defecto" si no tiene;
-  - **Volver** (o Esc) para ir a la portada;
-  - **Entrar** para ir a la escena de pruebas.
+- **Left:** the three subraces: Earthshakers (Tiemblatierras), Hardscales (Escamaduras) and Smiley Ones (Sonrientes).
+- **Centre:** the model viewer, over a backdrop of each race's own.
+- **Right:** name, epithet, lore description, height and what the race excels at. Races
+  with a character creator have two tabs, **Lore** and **Customize**.
+- **Bottom:**
+  - the model's animations, or "default pose" if it has none;
+  - **Back** (or Esc) to go to the title screen;
+  - **Enter** to go to the test level.
 
-### Visor
+### Viewer
 
-- **Arrastrar con el ratón** gira el modelo **80° a cada lado** (160° en total) e inclina la
-  cámara **15° arriba o abajo**. Ni un grado más.
-- **Tamaño:** el modelo se escala a la altura de su raza: Tiemblatierras 2,15 m,
-  Escamaduras 2,0 m y Sonrientes 1,65 m.
-- **Encuadre:** la cámara se ajusta a esa altura.
-- **Animaciones:**
-  - Si el `.glb` trae animaciones, se reproduce la primera en bucle y hay un botón para
-    cada una.
-  - Si no trae ninguna, el modelo se queda en su pose por defecto.
-- **Cambio de raza:** se hace con un fundido a negro corto.
+- **Dragging with the mouse** turns the model **360°** and tilts the camera up to **15°**.
+  Downwards it stops earlier (0.35 m above the floor), so it does not go through it.
+- **Size:** the model is scaled to its race's height: Earthshakers 2.15 m, Hardscales 2.0 m
+  and Smiley Ones 1.65 m.
+- **Framing:** the camera adjusts to that height.
+- **Animations:**
+  - If the `.glb` has animations, the first one plays in a loop and there is a button for
+    each.
+  - If it has none, the model stays in its default pose.
+- **Changing race:** with a short fade to black.
 
-### Qué modelo se usa en cada raza
+### Which model each race uses
 
-Cada raza busca su malla propia por nombre en cualquier carpeta de `imported_models/`:
+Each race looks for its own mesh by name in any folder of `imported_models/`:
 
-| Raza | Malla propia | Modelo provisional |
+| Race | Own mesh | Provisional model |
 |---|---|---|
-| Tiemblatierras | `mesh_tiemblatierra.glb` | Crystal Sentinel |
-| Escamaduras | `mesh_escamadura.glb` | saurian-test-dummy-proxy (el lore lo da por prototipo de Escamadura) |
-| Sonrientes | `mesh_sonriente.glb` (aún no existe) | Crystal Sentinel |
+| Earthshakers | `mesh_earthshaker.glb` | Crystal Sentinel |
+| Hardscales | `mesh_hardscale.glb` | saurian-test-dummy-proxy (the lore treats it as the Hardscale prototype) |
+| Smiley Ones | `mesh_smiley_one.glb` (does not exist yet) | Crystal Sentinel |
 
-- **Visor:** enseña la malla propia si existe, aunque no tenga esqueleto. Si no existe,
-  enseña el modelo provisional.
-- **Escena de pruebas:** usa la malla propia **solo si tiene esqueleto Mixamo**, porque la
-  locomoción la necesita. Si no, usa el modelo provisional.
-- **Avisos:** cuando el modelo no es el definitivo, la selección lo indica en naranja, y la
-  escena de pruebas también al entrar.
-- **Al llegar las mallas con rig:** basta con dejar `mesh_<subraza>.glb` en
-  `imported_models/mesh_<subraza>/` y la raza la usa sin tocar código.
-- **Cambiar los modelos provisionales:** en `fallback_model` de cada `data/races/*.tres`.
+- **Viewer:** shows the race's own mesh if it exists, even without a skeleton. If it does
+  not exist, it shows the provisional model.
+- **Test level:** uses the own mesh **only if it has a Mixamo skeleton**, because the
+  locomotion needs it. Otherwise it uses the provisional model.
+- **Notices:** when the model is not the final one, the selection says so in orange, and so
+  does the test level on entering.
+- **When the rigged meshes arrive:** just drop `mesh_<subrace>.glb` into
+  `imported_models/<race>/mesh_<subrace>/` and the race uses it with no code changes.
+- **Changing the provisional models:** in `fallback_model` of each `data/races/*.tres`.
 
-### Fondos
+### Character creator
 
-Todos están hechos en Godot con geometría low poly, texturas pixeladas (`PixelTex`), luces
-de color, niebla y partículas.
+The **Customize** tab exists for races with `creator_sliders` in their `.tres`: today
+Hardscales and Earthshakers. It scrolls if a race has more options than fit, and hides the
+epithet and stats to make room.
 
-- **Escamaduras:** campamento de guerra en un cañón de roca roja al atardecer, en la
-  superficie.
-  - Estrado de piedra, empalizada de estacas afiladas con calaveras de bestia en la puerta y
-    choza con techo de pieles flanqueada por colmillos.
-  - Costillar de una gran presa, braseros con fuego y ascuas, y estandartes rojos que
-    ondean.
-  - Polvo en el aire y mesetas que se pierden en la calima.
-- **Tiemblatierras:** poblado tipo tauren, pero dentro de una gran caverna en vez de en una
-  pradera.
-  - Tiendas de piel pintadas, tótems tallados con alas y una hoguera.
-  - Prado de hierba que se mece.
-  - Cristales púrpura y hongos verdes luminosos.
-  - Estalactitas y un haz de luz que entra por una grieta del techo.
-- **Sonrientes:** pantano al anochecer.
-  - Gran sauce con cientos de ramas colgantes que se mecen.
-  - Charcas oscuras con reflejos, nenúfares, lenteja de agua, juncos y espadañas.
-  - Árboles muertos en la niebla verde y bulbos púrpura luminosos.
-  - Luciérnagas y nubes de mosquitos sobre el agua.
+Every option, its range, the mesh naming, the code, the rebuild steps and the pending work
+are in `docs/character_creator.md`.
 
-## Estructura de archivos
+### Backdrops
+
+All are made in Godot with low-poly geometry, pixelated textures (`PixelTex`), coloured
+lights, fog and particles.
+
+- **Hardscales:** war camp in a red rock canyon at sunset, on the surface.
+  - Stone dais, palisade of sharpened stakes with beast skulls at the gate and a hide-roofed
+    hut flanked by tusks.
+  - Ribcage of a large prey, braziers with fire and embers, and red banners waving.
+  - Dust in the air and mesas fading into the haze.
+- **Earthshakers:** tauren-like village, but inside a great cavern instead of on a prairie.
+  - Painted hide tents, carved winged totems and a bonfire.
+  - Meadow of swaying grass.
+  - Purple crystals and glowing green fungi.
+  - Stalactites and a shaft of light coming through a crack in the ceiling.
+- **Smiley Ones:** swamp at nightfall.
+  - Great willow with hundreds of swaying hanging branches.
+  - Dark reflective pools, water lilies, duckweed, reeds and cattails.
+  - Dead trees in the green fog and glowing purple bulbs.
+  - Fireflies and clouds of mosquitoes over the water.
+
+## Language
+
+- **English by default.** Settings (title screen) switches to Spanish; the choice is saved
+  in `user://settings.cfg` and changing it reloads the screen.
+- **Every player-facing text** is in `data/i18n/strings.json`, a single file with
+  `{"en": {key: text}, "es": {...}}`. No hand-written text in the scripts: it is requested
+  with `I18n.t("key", [arguments])` (autoload `scripts/i18n.gd`). If a key is missing in a
+  language, the English one is used.
+- **Race texts:** keys `race.<id>.name|singular|epithet|lore|height|strength`, read with
+  `race.text("name")`. They are no longer in the `.tres`.
+- **New language:** add its block to the JSON (with `language.name`); the selector shows it
+  by itself.
+
+## File structure
 
 ```text
 scenes/menus/
-  start_menu.tscn                         portada
+  start_menu.tscn                         title screen
+  settings.tscn                           settings (language)
   race_select/
-    race_select.tscn                      selección de raza
+    race_select.tscn                      race selection
     backgrounds/
-      escamaduras_bg.tscn
-      tiemblatierras_bg.tscn
-      sonrientes_bg.tscn
+      hardscales_bg.tscn
+      earthshakers_bg.tscn
+      smiley_ones_bg.tscn
 scripts/menus/
   start_menu.gd
-  menu_theme.gd                           estilo común de los menús (paneles, botones, textos)
-  scene_paths.gd                          rutas de las escenas del flujo
+  settings.gd
+  menu_theme.gd                           shared menu style (panels, buttons, texts)
+  scene_paths.gd                          paths of the scenes in the flow
   race_select/
-    race_select.gd                        pantalla, cámara, interfaz y fundido
-    model_preview.gd                      visor: escala, giro y animaciones
+    race_select.gd                        screen, camera, interface and fade
+    model_preview.gd                      viewer: scale, turning and animations
     backgrounds/
-      race_background.gd                  base de los fondos: materiales, fuego, luces, partículas
-      escamaduras_bg.gd / tiemblatierras_bg.gd / sonrientes_bg.gd
+      race_background.gd                  base of the backdrops: materials, fire, lights, particles
+      hardscales_bg.gd / earthshakers_bg.gd / smiley_ones_bg.gd
 scripts/races/
-  race_data.gd                            recurso RaceData (los datos de una raza)
-  race_catalog.gd                         lista de razas y qué modelo usa cada una
-scripts/world/low_poly.gd                 generador de geometría low poly (rocas, tubos, terreno...)
-scripts/session.gd                        autoload Session: la raza elegida al cambiar de escena
-shaders/foliage_sway.gdshader             vegetación que se mece (sauce, juncos, hierba)
-data/races/                               una ficha .tres por raza
+  race_data.gd                            RaceData resource (a race's data)
+  race_catalog.gd                         list of races and which model each uses
+scripts/world/low_poly.gd                 low-poly geometry generator (rocks, tubes, terrain...)
+scripts/i18n.gd                           I18n autoload: texts per language from data/i18n/strings.json
+scripts/session.gd                        Session autoload: the chosen race across scene changes
+shaders/foliage_sway.gdshader             swaying vegetation (willow, reeds, grass)
+data/races/                               one .tres sheet per race (data; the texts are in i18n)
+data/i18n/strings.json                    all texts, in English and Spanish
 ```
 
-### Cambiar textos o añadir una raza
+### Changing texts or adding a race
 
-- **Textos:** nombre, epíteto, lore, altura y fortaleza están en `data/races/<raza>.tres`, y
-  se pueden editar en el Inspector de Godot. Deben seguir el canon de
-  `docs/lore/kaurkas.md`.
-- **Nueva raza:**
-  1. Crear su `.tres`.
-  2. Crear su fondo: un script que herede de `RaceBackground` y su escena.
-  3. Añadir la ruta en `RaceCatalog.RACES`.
+- **Texts:** name, epithet, lore, height and strength are in `data/i18n/strings.json` (in
+  both languages). They must follow the canon of `docs/lore/kaurkas.md`.
+- **New race:**
+  1. Create its `.tres` and its `race.<id>.*` texts in the JSON.
+  2. Create its backdrop: a script that inherits from `RaceBackground` and its scene.
+  3. Add the path to `RaceCatalog.RACES`.
 
-## Herramientas de prueba
+## Test tools
 
-- **Captura de cualquier escena:**
-  `Godot_console.exe --path . -s res://tools/scene_shot.gd -- <escena.tscn> <salida.png> [fotogramas]`.
-- **Opciones de la selección de raza**, que se añaden detrás:
-  - `--race=<id>`: raza inicial.
-  - `--shot-yaw=<grados>` y `--shot-pitch=<grados>`: vista inicial.
-  - `--anim=<nombre|pose>`: animación inicial.
-  - `--no-ui`: ocultar los paneles para ver el fondo entero.
+- **Screenshot of any scene:**
+  `Godot_console.exe --path . -s res://tools/scene_shot.gd -- <scene.tscn> <out.png> [frames]`.
+- **Race selection options**, added after it:
+  - `--race=<id>`: initial race.
+  - `--shot-yaw=<degrees>` and `--shot-pitch=<degrees>`: initial view.
+  - `--anim=<name|pose>`: initial animation.
+  - `--no-ui`: hide the panels to see the whole backdrop.

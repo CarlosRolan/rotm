@@ -136,15 +136,18 @@ func _ground_move(delta: float) -> void:
 	velocity.z = horizontal.z
 	velocity.y -= _gravity * delta
 	move_and_slide()
+	var stepping_down := false
 	if moving and is_on_wall():
 		_try_step_up(dir)
+	elif not is_on_floor() and velocity.y <= 0.0:
+		stepping_down = _try_step_down()
 
 	var turn := _face_velocity(delta)
 	# Bumping over rocks briefly lifts the capsule off the floor; only count it as airborne
 	# after a jump, a real drop, or a while without contact. Otherwise the legs would tuck
 	# and replant on every bump.
 	_air_time = 0.0 if is_on_floor() else _air_time + delta
-	if not is_on_floor() and (velocity.y > 2.0 or _air_time > COYOTE_TIME or not _ground_below(GROUND_TOLERANCE)):
+	if not is_on_floor() and not stepping_down and (velocity.y > 2.0 or _air_time > COYOTE_TIME or not _ground_below(GROUND_TOLERANCE)):
 		_state = State.AIR
 		_rig.update_air(velocity, delta)
 		return
@@ -329,7 +332,9 @@ func _try_step_up(dir: Vector3) -> void:
 		return  # still blocked: a wall, not a step
 	var ahead := raised.translated(motion)
 	var col := KinematicCollision3D.new()
-	if not test_move(ahead, -step * 1.05, col) or col.get_normal().y < 0.7:
+	if not test_move(ahead, -step * 1.05, col):
+		return
+	if col.get_normal().y < 0.7 and not _walkable_below(col.get_position(), dir):
 		return
 	var new_pos := ahead.origin + col.get_travel()
 	var dy := new_pos.y - global_position.y
@@ -337,6 +342,35 @@ func _try_step_up(dir: Vector3) -> void:
 		return
 	global_position = new_pos
 	_rig.stepped_up(dy)
+
+
+## Keeps the body on the ground going down stairs and small drops: the capsule's round
+## bottom rolls off a step's nose and loses the floor before the floor snap can catch it,
+## and at a run it would sail over the whole staircase. Returns true while it stays on the
+## ground; with nothing walkable within a step below, it is a real drop and falls.
+func _try_step_down() -> bool:
+	var below := _ray(get_world_3d().direct_space_state, global_position + Vector3.UP * 0.2,
+			global_position + Vector3.DOWN * (max_step_height + BODY_RADIUS), [get_rid()])
+	if below.is_empty() or below.normal.y < 0.7:
+		return false
+	var col := KinematicCollision3D.new()
+	if test_move(global_transform, Vector3.DOWN * max_step_height, col) and col.get_normal().y >= 0.7:
+		# Clear of the edge: drop straight onto the step.
+		global_position += col.get_travel()
+		velocity.y = 0.0
+		_rig.stepped_up(col.get_travel().y)
+	else:
+		# Still rolling over the nose: press down so the next slide wraps round it onto the step.
+		velocity.y = minf(velocity.y, -(Vector2(velocity.x, velocity.z).length() * 1.5 + 1.0))
+	return true
+
+
+## On narrow stairs the capsule's round bottom lands on the nose of the next step, so its
+## contact normal is tilted even though the step is flat. Look at the real surface there.
+func _walkable_below(contact: Vector3, dir: Vector3) -> bool:
+	var probe := contact + dir.normalized() * 0.05
+	var hit := _ray(get_world_3d().direct_space_state, probe + Vector3.UP * 0.1, probe + Vector3.DOWN * 0.1, [get_rid()])
+	return not hit.is_empty() and hit.normal.y >= 0.7
 
 
 func _target_speed(moving: bool) -> float:

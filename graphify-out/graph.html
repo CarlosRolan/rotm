@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>graphify - graphify-out/graph.html</title>
+<script src="https://unpkg.com/vis-network@9.1.6/standalone/umd/vis-network.min.js"
+        integrity="sha384-Ux6phic9PEHJ38YtrijhkzyJ8yQlH8i/+buBR8s3mAZOJrP1gwyvAcIYl3GWtpX1"
+        crossorigin="anonymous"></script>
+<style>
+  :root {
+    --bg: #0f0f1a; --panel: #1a1a2e; --border: #2a2a4e; --input-border: #3a3a5e;
+    --text: #e0e0e0; --text-2: #aaa; --text-3: #ccc; --muted: #555; --count: #666;
+    --neighbor-border: #333; --node-label: #ffffff;
+  }
+  [data-theme="light"] {
+    --bg: #ffffff; --panel: #f8f9fa; --border: #d9dee5; --input-border: #c3cad4;
+    --text: #222222; --text-2: #666666; --text-3: #333333; --muted: #888888; --count: #777777;
+    --neighbor-border: #ccc; --node-label: #222222;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; display: flex; height: 100vh; overflow: hidden; }
+  #graph { flex: 1; }
+  #sidebar { width: 280px; background: var(--panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+  #search-wrap { padding: 12px; border-bottom: 1px solid var(--border); }
+  #search { width: 100%; background: var(--bg); border: 1px solid var(--input-border); color: var(--text); padding: 7px 10px; border-radius: 6px; font-size: 13px; outline: none; }
+  #search:focus { border-color: #4E79A7; }
+  #search-results { max-height: 140px; overflow-y: auto; padding: 4px 12px; border-bottom: 1px solid var(--border); display: none; }
+  .search-item { padding: 4px 6px; cursor: pointer; border-radius: 4px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .search-item:hover { background: var(--border); }
+  #info-panel { padding: 14px; border-bottom: 1px solid var(--border); min-height: 140px; }
+  #info-panel h3 { font-size: 13px; color: var(--text-2); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.05em; }
+  #info-content { font-size: 13px; color: var(--text-3); line-height: 1.6; }
+  #info-content .field { margin-bottom: 5px; }
+  #info-content .field b { color: var(--text); }
+  #info-content .empty { color: var(--muted); font-style: italic; }
+  .neighbor-link { display: block; padding: 2px 6px; margin: 2px 0; border-radius: 3px; cursor: pointer; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 3px solid var(--neighbor-border); }
+  .neighbor-link:hover { background: var(--border); }
+  #neighbors-list { max-height: 160px; overflow-y: auto; margin-top: 4px; }
+  #legend-wrap { flex: 1; overflow-y: auto; padding: 12px; }
+  #legend-wrap h3 { font-size: 13px; color: var(--text-2); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .legend-item { display: flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer; border-radius: 4px; font-size: 12px; }
+  .legend-item:hover { background: var(--border); padding-left: 4px; }
+  .legend-item.dimmed { opacity: 0.35; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+  .legend-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .legend-count { color: var(--count); font-size: 11px; }
+  #stats { padding: 10px 14px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); }
+  #legend-controls { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 4px 0; }
+  #legend-controls label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 12px; color: var(--text-2); user-select: none; }
+  #legend-controls label:hover { color: var(--text); }
+  .legend-cb, #select-all-cb { appearance: none; -webkit-appearance: none; width: 14px; height: 14px; border: 1.5px solid var(--input-border); border-radius: 3px; background: var(--bg); cursor: pointer; position: relative; flex-shrink: 0; }
+  .legend-cb:checked, #select-all-cb:checked { background: #4E79A7; border-color: #4E79A7; }
+  .legend-cb:checked::after, #select-all-cb:checked::after { content: ''; position: absolute; left: 3.5px; top: 1px; width: 4px; height: 7px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  #select-all-cb:indeterminate { background: #4E79A7; border-color: #4E79A7; }
+  #select-all-cb:indeterminate::after { content: ''; position: absolute; left: 2px; top: 5px; width: 8px; height: 2px; background: #fff; border: none; transform: none; }
+  #theme-wrap { display: flex; gap: 4px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+  #theme-wrap button { flex: 1; background: var(--bg); color: var(--text-2); border: 1px solid var(--input-border); border-radius: 4px; padding: 3px 0; font-size: 11px; cursor: pointer; }
+  #theme-wrap button:hover { color: var(--text); }
+  #theme-wrap button[aria-pressed="true"] { background: #4E79A7; border-color: #4E79A7; color: #fff; }
+</style>
+<script id="graphify-theme-init">
+// Apply the saved theme before first paint (#3894). No saved choice keeps the
+// historical dark look; "system" follows prefers-color-scheme.
+(function () {
+  var pref = null;
+  try { pref = localStorage.getItem('graphify-theme'); } catch (e) {}
+  var t = pref === 'light' ? 'light'
+    : pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light'
+    : 'dark';
+  document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+</head>
+<body>
+<div id="graph"></div>
+<div id="sidebar">
+  <div id="theme-wrap" role="group" aria-label="Theme">
+    <button type="button" data-theme-choice="light">Light</button>
+    <button type="button" data-theme-choice="dark">Dark</button>
+    <button type="button" data-theme-choice="system">System</button>
+  </div>
+  <div id="search-wrap">
+    <input id="search" type="text" placeholder="Search nodes..." autocomplete="off">
+    <div id="search-results"></div>
+  </div>
+  <div id="info-panel">
+    <h3>Node Info</h3>
+    <div id="info-content"><span class="empty">Click a node to inspect it</span></div>
+  </div>
+  <div id="legend-wrap">
+    <h3>Communities</h3>
+    <div id="legend-controls">
+      <label><input type="checkbox" id="select-all-cb" checked onchange="toggleAllCommunities(!this.checked)">Select All</label>
+    </div>
+    <div id="legend"></div>
+  </div>
+  <div id="stats">102 nodes &middot; 91 edges &middot; 11 communities</div>
+</div>
+<script>
+const RAW_NODES = [{"id": "docs_player_movement", "label": "player_movement.md", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "player_movement.md", "community": 0, "community_name": "Player movement: current state", "source_file": "docs/player_movement.md", "file_type": "document", "degree": 1}, {"id": "docs_player_movement_1_what_the_character_can_do", "label": "1. What the character can do", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 15.0, "font": {"size": 12, "color": "#ffffff"}, "title": "1. What the character can do", "community": 0, "community_name": "Player movement: current state", "source_file": "docs/player_movement.md", "file_type": "document", "degree": 2}, {"id": "docs_player_movement_2_tunable_parameters_what_you_can_ask_me_to_adjust", "label": "2. Tunable parameters (what you can ask me to adjust)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 20.0, "font": {"size": 12, "color": "#ffffff"}, "title": "2. Tunable parameters (what you can ask me to adjust)", "community": 0, "community_name": "Player movement: current state", "source_file": "docs/player_movement.md", "file_type": "document", "degree": 4}, {"id": "docs_player_movement_3_how_it_is_put_together", "label": "3. How it is put together", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "3. How it is put together", "community": 0, "community_name": "Player movement: current state", "source_file": "docs/player_movement.md", "file_type": "document", "degree": 3}, {"id": "docs_player_movement_4_test_level", "label": "4. Test level", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "4. Test level", "community": 0, "community_name": "Player movement: current state", "source_file": "docs/player_movement.md", "file_type": "document", "degree": 1}, {"id": "docs_player_movement_5_test_tools", "label": "5. Test tools", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "5. Test tools", "community": 0, "community_name": "Player movement: current state", "source_file": "docs/player_movement.md", "file_type": "document", "degree": 1}, {"id": "docs_player_movement_6_known_limitations_and_next_steps", "label": "6. Known limitations and next steps", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "6. Known limitations and next steps", "community": 0, "community_name": "Player movement: current state", "source_file": "docs/player_movement.md", "file_type": "document", "degree": 1}, {"id": "docs_player_movement_controls", "label": "Controls", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Controls", "community": 0, "community_name": "Player movement: current state", "source_file": "docs/player_movement.md", "file_type": "document", "degree": 1}, {"id": "docs_player_movement_foot_grip_suction_cup_foot_chameleon_foot", "label": "Foot grip (\"suction-cup foot\" / \"chameleon foot\")", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Foot grip (\"suction-cup foot\" / \"chameleon foot\")", "community": 0, "community_name": "Player movement: current state", "source_file": "docs/player_movement.md", "file_type": "document", "degree": 1}, {"id": "docs_player_movement_how_it_walks_constants_at_the_top_of_scripts_saurus_rig_gd", "label": "How it walks (constants at the top of `scripts/saurus_rig.gd`)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "How it walks (constants at the top of `scripts/saurus_rig.gd`)", "community": 0, "community_name": "Player movement: current state", "source_file": "docs/player_movement.md", "file_type": "document", "degree": 1}, {"id": "docs_player_movement_movement_and_climbing_in_player_visible_in_the_inspector", "label": "Movement and climbing (in `Player`, visible in the Inspector)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Movement and climbing (in `Player`, visible in the Inspector)", "community": 0, "community_name": "Player movement: current state", "source_file": "docs/player_movement.md", "file_type": "document", "degree": 1}, {"id": "docs_player_movement_player_movement_current_state", "label": "Player movement: current state", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 27.5, "font": {"size": 12, "color": "#ffffff"}, "title": "Player movement: current state", "community": 0, "community_name": "Player movement: current state", "source_file": "docs/player_movement.md", "file_type": "document", "degree": 7}, {"id": "docs_player_movement_running_with_the_model_s_animation_corrected_feet", "label": "Running with the model's animation + corrected feet", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Running with the model's animation + corrected feet", "community": 0, "community_name": "Player movement: current state", "source_file": "docs/player_movement.md", "file_type": "document", "degree": 1}, {"id": "docs_player_movement_the_models", "label": "The models", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "The models", "community": 0, "community_name": "Player movement: current state", "source_file": "docs/player_movement.md", "file_type": "document", "degree": 1}, {"id": "docs_menus", "label": "menus.md", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "menus.md", "community": 1, "community_name": "Menus: title screen and race selection", "source_file": "docs/menus.md", "file_type": "document", "degree": 1}, {"id": "docs_menus_backdrops", "label": "Backdrops", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Backdrops", "community": 1, "community_name": "Menus: title screen and race selection", "source_file": "docs/menus.md", "file_type": "document", "degree": 1}, {"id": "docs_menus_changing_texts_or_adding_a_race", "label": "Changing texts or adding a race", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Changing texts or adding a race", "community": 1, "community_name": "Menus: title screen and race selection", "source_file": "docs/menus.md", "file_type": "document", "degree": 1}, {"id": "docs_menus_character_creator", "label": "Character creator", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Character creator", "community": 1, "community_name": "Menus: title screen and race selection", "source_file": "docs/menus.md", "file_type": "document", "degree": 1}, {"id": "docs_menus_file_structure", "label": "File structure", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 15.0, "font": {"size": 12, "color": "#ffffff"}, "title": "File structure", "community": 1, "community_name": "Menus: title screen and race selection", "source_file": "docs/menus.md", "file_type": "document", "degree": 2}, {"id": "docs_menus_flow", "label": "Flow", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Flow", "community": 1, "community_name": "Menus: title screen and race selection", "source_file": "docs/menus.md", "file_type": "document", "degree": 1}, {"id": "docs_menus_language", "label": "Language", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Language", "community": 1, "community_name": "Menus: title screen and race selection", "source_file": "docs/menus.md", "file_type": "document", "degree": 1}, {"id": "docs_menus_menus_title_screen_and_race_selection", "label": "Menus: title screen and race selection", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 25.0, "font": {"size": 12, "color": "#ffffff"}, "title": "Menus: title screen and race selection", "community": 1, "community_name": "Menus: title screen and race selection", "source_file": "docs/menus.md", "file_type": "document", "degree": 6}, {"id": "docs_menus_race_selection_screen", "label": "Race selection screen", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 22.5, "font": {"size": 12, "color": "#ffffff"}, "title": "Race selection screen", "community": 1, "community_name": "Menus: title screen and race selection", "source_file": "docs/menus.md", "file_type": "document", "degree": 5}, {"id": "docs_menus_test_tools", "label": "Test tools", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Test tools", "community": 1, "community_name": "Menus: title screen and race selection", "source_file": "docs/menus.md", "file_type": "document", "degree": 1}, {"id": "docs_menus_viewer", "label": "Viewer", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Viewer", "community": 1, "community_name": "Menus: title screen and race selection", "source_file": "docs/menus.md", "file_type": "document", "degree": 1}, {"id": "docs_menus_which_model_each_race_uses", "label": "Which model each race uses", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Which model each race uses", "community": 1, "community_name": "Menus: title screen and race selection", "source_file": "docs/menus.md", "file_type": "document", "degree": 1}, {"id": "docs_character_creator", "label": "character_creator.md", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "character_creator.md", "community": 10, "community_name": "Character creator", "source_file": "docs/character_creator.md", "file_type": "document", "degree": 1}, {"id": "docs_character_creator_character_creator", "label": "Character creator", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 40.0, "font": {"size": 12, "color": "#ffffff"}, "title": "Character creator", "community": 10, "community_name": "Character creator", "source_file": "docs/character_creator.md", "file_type": "document", "degree": 12}, {"id": "docs_character_creator_colours_of_the_texture_hardscales_escamaduras_2026_12_06", "label": "Colours of the texture (Hardscales (Escamaduras), 2026-12-06)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Colours of the texture (Hardscales (Escamaduras), 2026-12-06)", "community": 10, "community_name": "Character creator", "source_file": "docs/character_creator.md", "file_type": "document", "degree": 1}, {"id": "docs_character_creator_earthshakers_tiemblatierras_first_pass_2026_12_02", "label": "Earthshakers (Tiemblatierras) \u2014 first pass 2026-12-02", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Earthshakers (Tiemblatierras) \u2014 first pass 2026-12-02", "community": 10, "community_name": "Character creator", "source_file": "docs/character_creator.md", "file_type": "document", "degree": 1}, {"id": "docs_character_creator_hardscales_escamaduras_built_2026_12_04", "label": "Hardscales (Escamaduras) \u2014 built 2026-12-04", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Hardscales (Escamaduras) \u2014 built 2026-12-04", "community": 10, "community_name": "Character creator", "source_file": "docs/character_creator.md", "file_type": "document", "degree": 1}, {"id": "docs_character_creator_how_it_works", "label": "How it works", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "How it works", "community": 10, "community_name": "Character creator", "source_file": "docs/character_creator.md", "file_type": "document", "degree": 1}, {"id": "docs_character_creator_nose_horn_crest_and_mosaic_plates_hardscales_escamaduras_2026_12_12", "label": "Nose horn, crest and mosaic plates (Hardscales (Escamaduras), 2026-12-12)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Nose horn, crest and mosaic plates (Hardscales (Escamaduras), 2026-12-12)", "community": 10, "community_name": "Character creator", "source_file": "docs/character_creator.md", "file_type": "document", "degree": 1}, {"id": "docs_character_creator_pending_requested_not_done", "label": "Pending (requested, not done)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Pending (requested, not done)", "community": 10, "community_name": "Character creator", "source_file": "docs/character_creator.md", "file_type": "document", "degree": 1}, {"id": "docs_character_creator_rebuilding_the_meshes_blender_5_2", "label": "Rebuilding the meshes (Blender 5.2)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Rebuilding the meshes (Blender 5.2)", "community": 10, "community_name": "Character creator", "source_file": "docs/character_creator.md", "file_type": "document", "degree": 1}, {"id": "docs_character_creator_redone_mouths_hardscales_escamaduras_2026_12_07", "label": "Redone mouths (Hardscales (Escamaduras), 2026-12-07)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Redone mouths (Hardscales (Escamaduras), 2026-12-07)", "community": 10, "community_name": "Character creator", "source_file": "docs/character_creator.md", "file_type": "document", "degree": 1}, {"id": "docs_character_creator_rules_for_every_race_decided_by_the_user", "label": "Rules for every race (decided by the user)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Rules for every race (decided by the user)", "community": 10, "community_name": "Character creator", "source_file": "docs/character_creator.md", "file_type": "document", "degree": 1}, {"id": "docs_character_creator_sixth_head_and_cubone_mask_trial_hardscales_escamaduras_2026_12_10", "label": "Sixth head and Cubone mask trial (Hardscales (Escamaduras), 2026-12-10)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Sixth head and Cubone mask trial (Hardscales (Escamaduras), 2026-12-10)", "community": 10, "community_name": "Character creator", "source_file": "docs/character_creator.md", "file_type": "document", "degree": 1}, {"id": "docs_character_creator_smiley_ones_sonrientes", "label": "Smiley Ones (Sonrientes)", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Smiley Ones (Sonrientes)", "community": 10, "community_name": "Character creator", "source_file": "docs/character_creator.md", "file_type": "document", "degree": 1}, {"id": "docs_art_art_style", "label": "art_style.md", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "art_style.md", "community": 2, "community_name": "Art style", "source_file": "docs/art/art_style.md", "file_type": "document", "degree": 1}, {"id": "docs_art_art_style_1_retro_in_the_look", "label": "1. Retro in the look", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "1. Retro in the look", "community": 2, "community_name": "Art style", "source_file": "docs/art/art_style.md", "file_type": "document", "degree": 1}, {"id": "docs_art_art_style_2_modern_in_the_feel", "label": "2. Modern in the feel", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "2. Modern in the feel", "community": 2, "community_name": "Art style", "source_file": "docs/art/art_style.md", "file_type": "document", "degree": 1}, {"id": "docs_art_art_style_3_vivid_colour_not_darkness", "label": "3. Vivid colour, not darkness", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "3. Vivid colour, not darkness", "community": 2, "community_name": "Art style", "source_file": "docs/art/art_style.md", "file_type": "document", "degree": 1}, {"id": "docs_art_art_style_4_brutal_in_tone", "label": "4. Brutal in tone", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "4. Brutal in tone", "community": 2, "community_name": "Art style", "source_file": "docs/art/art_style.md", "file_type": "document", "degree": 1}, {"id": "docs_art_art_style_art_style", "label": "Art style", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 30.0, "font": {"size": 12, "color": "#ffffff"}, "title": "Art style", "community": 2, "community_name": "Art style", "source_file": "docs/art/art_style.md", "file_type": "document", "degree": 8}, {"id": "docs_art_art_style_environments", "label": "Environments", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Environments", "community": 2, "community_name": "Art style", "source_file": "docs/art/art_style.md", "file_type": "document", "degree": 1}, {"id": "docs_art_art_style_open_questions", "label": "Open questions", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Open questions", "community": 2, "community_name": "Art style", "source_file": "docs/art/art_style.md", "file_type": "document", "degree": 1}, {"id": "docs_art_art_style_pillars", "label": "Pillars", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 22.5, "font": {"size": 12, "color": "#ffffff"}, "title": "Pillars", "community": 2, "community_name": "Art style", "source_file": "docs/art/art_style.md", "file_type": "document", "degree": 5}, {"id": "docs_art_art_style_references", "label": "References", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "References", "community": 2, "community_name": "Art style", "source_file": "docs/art/art_style.md", "file_type": "document", "degree": 1}, {"id": "docs_art_art_style_technical_implications", "label": "Technical implications", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Technical implications", "community": 2, "community_name": "Art style", "source_file": "docs/art/art_style.md", "file_type": "document", "degree": 1}, {"id": "docs_art_art_style_the_idea_in_one_sentence", "label": "The idea in one sentence", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "The idea in one sentence", "community": 2, "community_name": "Art style", "source_file": "docs/art/art_style.md", "file_type": "document", "degree": 1}, {"id": "docs_art_art_style_what_to_avoid", "label": "What to avoid", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "What to avoid", "community": 2, "community_name": "Art style", "source_file": "docs/art/art_style.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_kaurkas", "label": "kaurkas.md", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "kaurkas.md", "community": 3, "community_name": "The Kaurkas", "source_file": "docs/lore/kaurkas.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_kaurkas_earthshakers_tiemblatierras", "label": "Earthshakers (Tiemblatierras)", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Earthshakers (Tiemblatierras)", "community": 3, "community_name": "The Kaurkas", "source_file": "docs/lore/kaurkas.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_kaurkas_hardscales_escamaduras", "label": "Hardscales (Escamaduras)", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Hardscales (Escamaduras)", "community": 3, "community_name": "The Kaurkas", "source_file": "docs/lore/kaurkas.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_kaurkas_notes_on_the_reference_images", "label": "Notes on the reference images", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Notes on the reference images", "community": 3, "community_name": "The Kaurkas", "source_file": "docs/lore/kaurkas.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_kaurkas_open_questions", "label": "Open questions", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Open questions", "community": 3, "community_name": "The Kaurkas", "source_file": "docs/lore/kaurkas.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_kaurkas_quick_comparison", "label": "Quick comparison", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Quick comparison", "community": 3, "community_name": "The Kaurkas", "source_file": "docs/lore/kaurkas.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_kaurkas_smiley_ones_sonrientes", "label": "Smiley Ones (Sonrientes)", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Smiley Ones (Sonrientes)", "community": 3, "community_name": "The Kaurkas", "source_file": "docs/lore/kaurkas.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_kaurkas_the_kaurkas", "label": "The Kaurkas", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 27.5, "font": {"size": 12, "color": "#ffffff"}, "title": "The Kaurkas", "community": 3, "community_name": "The Kaurkas", "source_file": "docs/lore/kaurkas.md", "file_type": "document", "degree": 7}, {"id": "addons_meshy_godot_plugin_readme", "label": "README.md", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "README.md", "community": 4, "community_name": "Meshy Godot Plugin", "source_file": "addons/meshy-godot-plugin/README.md", "file_type": "document", "degree": 1}, {"id": "addons_meshy_godot_plugin_readme_features", "label": "Features", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Features", "community": 4, "community_name": "Meshy Godot Plugin", "source_file": "addons/meshy-godot-plugin/README.md", "file_type": "document", "degree": 1}, {"id": "addons_meshy_godot_plugin_readme_installation", "label": "Installation", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Installation", "community": 4, "community_name": "Meshy Godot Plugin", "source_file": "addons/meshy-godot-plugin/README.md", "file_type": "document", "degree": 1}, {"id": "addons_meshy_godot_plugin_readme_meshy_godot_plugin", "label": "Meshy Godot Plugin", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 22.5, "font": {"size": 12, "color": "#ffffff"}, "title": "Meshy Godot Plugin", "community": 4, "community_name": "Meshy Godot Plugin", "source_file": "addons/meshy-godot-plugin/README.md", "file_type": "document", "degree": 5}, {"id": "addons_meshy_godot_plugin_readme_support", "label": "Support", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Support", "community": 4, "community_name": "Meshy Godot Plugin", "source_file": "addons/meshy-godot-plugin/README.md", "file_type": "document", "degree": 1}, {"id": "addons_meshy_godot_plugin_readme_usage", "label": "Usage", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Usage", "community": 4, "community_name": "Meshy Godot Plugin", "source_file": "addons/meshy-godot-plugin/README.md", "file_type": "document", "degree": 1}, {"id": "claude", "label": "CLAUDE.md", "color": {"background": "#EDC948", "border": "#EDC948", "highlight": {"background": "#ffffff", "border": "#EDC948"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "CLAUDE.md", "community": 5, "community_name": "ROTM", "source_file": "CLAUDE.md", "file_type": "document", "degree": 1}, {"id": "claude_graphify", "label": "graphify", "color": {"background": "#EDC948", "border": "#EDC948", "highlight": {"background": "#ffffff", "border": "#EDC948"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "graphify", "community": 5, "community_name": "ROTM", "source_file": "CLAUDE.md", "file_type": "document", "degree": 1}, {"id": "claude_meshes", "label": "Meshes", "color": {"background": "#EDC948", "border": "#EDC948", "highlight": {"background": "#ffffff", "border": "#EDC948"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Meshes", "community": 5, "community_name": "ROTM", "source_file": "CLAUDE.md", "file_type": "document", "degree": 1}, {"id": "claude_rotm", "label": "ROTM", "color": {"background": "#EDC948", "border": "#EDC948", "highlight": {"background": "#ffffff", "border": "#EDC948"}}, "size": 22.5, "font": {"size": 12, "color": "#ffffff"}, "title": "ROTM", "community": 5, "community_name": "ROTM", "source_file": "CLAUDE.md", "file_type": "document", "degree": 5}, {"id": "claude_tools", "label": "Tools", "color": {"background": "#EDC948", "border": "#EDC948", "highlight": {"background": "#ffffff", "border": "#EDC948"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Tools", "community": 5, "community_name": "ROTM", "source_file": "CLAUDE.md", "file_type": "document", "degree": 1}, {"id": "claude_where_to_look", "label": "Where to look", "color": {"background": "#EDC948", "border": "#EDC948", "highlight": {"background": "#ffffff", "border": "#EDC948"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Where to look", "community": 5, "community_name": "ROTM", "source_file": "CLAUDE.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_earthshakers_variations", "label": "earthshakers/variations.md", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "earthshakers/variations.md", "community": 6, "community_name": "Earthshakers: character-creator variations", "source_file": "docs/lore/earthshakers/variations.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_earthshakers_variations_built_on_2026_12_02_first_pass_pending_approval", "label": "Built on 2026-12-02 (first pass, pending approval)", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Built on 2026-12-02 (first pass, pending approval)", "community": 6, "community_name": "Earthshakers: character-creator variations", "source_file": "docs/lore/earthshakers/variations.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_earthshakers_variations_character_creator_sliders_and_technical_approach", "label": "Character creator: sliders and technical approach", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 20.0, "font": {"size": 12, "color": "#ffffff"}, "title": "Character creator: sliders and technical approach", "community": 6, "community_name": "Earthshakers: character-creator variations", "source_file": "docs/lore/earthshakers/variations.md", "file_type": "document", "degree": 4}, {"id": "docs_lore_earthshakers_variations_confirmed", "label": "Confirmed", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Confirmed", "community": 6, "community_name": "Earthshakers: character-creator variations", "source_file": "docs/lore/earthshakers/variations.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_earthshakers_variations_earthshakers_tiemblatierras_character_creator_variations", "label": "Earthshakers (Tiemblatierras): character-creator variations", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 30.0, "font": {"size": 12, "color": "#ffffff"}, "title": "Earthshakers (Tiemblatierras): character-creator variations", "community": 6, "community_name": "Earthshakers: character-creator variations", "source_file": "docs/lore/earthshakers/variations.md", "file_type": "document", "degree": 8}, {"id": "docs_lore_earthshakers_variations_high_definition_and_plate_packs_2026_12_09", "label": "High definition and plate packs (2026-12-09)", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "High definition and plate packs (2026-12-09)", "community": 6, "community_name": "Earthshakers: character-creator variations", "source_file": "docs/lore/earthshakers/variations.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_earthshakers_variations_proposals_to_be_confirmed", "label": "Proposals (to be confirmed)", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Proposals (to be confirmed)", "community": 6, "community_name": "Earthshakers: character-creator variations", "source_file": "docs/lore/earthshakers/variations.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_earthshakers_variations_requested_on_2026_12_02_not_done_yet", "label": "Requested on 2026-12-02, not done yet", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Requested on 2026-12-02, not done yet", "community": 6, "community_name": "Earthshakers: character-creator variations", "source_file": "docs/lore/earthshakers/variations.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_earthshakers_variations_sliders", "label": "Sliders", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Sliders", "community": 6, "community_name": "Earthshakers: character-creator variations", "source_file": "docs/lore/earthshakers/variations.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_earthshakers_variations_starting_meshy_prompt", "label": "Starting Meshy prompt", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Starting Meshy prompt", "community": 6, "community_name": "Earthshakers: character-creator variations", "source_file": "docs/lore/earthshakers/variations.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_earthshakers_variations_technical_approach_proposal", "label": "Technical approach (proposal)", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Technical approach (proposal)", "community": 6, "community_name": "Earthshakers: character-creator variations", "source_file": "docs/lore/earthshakers/variations.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_earthshakers_variations_technical_notes", "label": "Technical notes", "color": {"background": "#B07AA1", "border": "#B07AA1", "highlight": {"background": "#ffffff", "border": "#B07AA1"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Technical notes", "community": 6, "community_name": "Earthshakers: character-creator variations", "source_file": "docs/lore/earthshakers/variations.md", "file_type": "document", "degree": 1}, {"id": "docs_plan", "label": "plan.md", "color": {"background": "#FF9DA7", "border": "#FF9DA7", "highlight": {"background": "#ffffff", "border": "#FF9DA7"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "plan.md", "community": 7, "community_name": "Work plan", "source_file": "docs/plan.md", "file_type": "document", "degree": 1}, {"id": "docs_plan_character_creator_approach", "label": "Character creator: approach", "color": {"background": "#FF9DA7", "border": "#FF9DA7", "highlight": {"background": "#ffffff", "border": "#FF9DA7"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Character creator: approach", "community": 7, "community_name": "Work plan", "source_file": "docs/plan.md", "file_type": "document", "degree": 1}, {"id": "docs_plan_pending", "label": "Pending", "color": {"background": "#FF9DA7", "border": "#FF9DA7", "highlight": {"background": "#ffffff", "border": "#FF9DA7"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Pending", "community": 7, "community_name": "Work plan", "source_file": "docs/plan.md", "file_type": "document", "degree": 1}, {"id": "docs_plan_phases", "label": "Phases", "color": {"background": "#FF9DA7", "border": "#FF9DA7", "highlight": {"background": "#ffffff", "border": "#FF9DA7"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Phases", "community": 7, "community_name": "Work plan", "source_file": "docs/plan.md", "file_type": "document", "degree": 1}, {"id": "docs_plan_work_plan", "label": "Work plan", "color": {"background": "#FF9DA7", "border": "#FF9DA7", "highlight": {"background": "#ffffff", "border": "#FF9DA7"}}, "size": 20.0, "font": {"size": 12, "color": "#ffffff"}, "title": "Work plan", "community": 7, "community_name": "Work plan", "source_file": "docs/plan.md", "file_type": "document", "degree": 4}, {"id": "docs_lore_hardscales_variations", "label": "hardscales/variations.md", "color": {"background": "#9C755F", "border": "#9C755F", "highlight": {"background": "#ffffff", "border": "#9C755F"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "hardscales/variations.md", "community": 8, "community_name": "Hardscales (Escamaduras): character-creator variations", "source_file": "docs/lore/hardscales/variations.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_hardscales_variations_confirmed_user_2026_12_04_built_the_same_day", "label": "Confirmed (user, 2026-12-04; built the same day)", "color": {"background": "#9C755F", "border": "#9C755F", "highlight": {"background": "#ffffff", "border": "#9C755F"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Confirmed (user, 2026-12-04; built the same day)", "community": 8, "community_name": "Hardscales (Escamaduras): character-creator variations", "source_file": "docs/lore/hardscales/variations.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_hardscales_variations_confirmed_user_2026_12_05", "label": "Confirmed (user, 2026-12-05)", "color": {"background": "#9C755F", "border": "#9C755F", "highlight": {"background": "#ffffff", "border": "#9C755F"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Confirmed (user, 2026-12-05)", "community": 8, "community_name": "Hardscales (Escamaduras): character-creator variations", "source_file": "docs/lore/hardscales/variations.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_hardscales_variations_confirmed_user_2026_12_12", "label": "Confirmed (user, 2026-12-12)", "color": {"background": "#9C755F", "border": "#9C755F", "highlight": {"background": "#ffffff", "border": "#9C755F"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Confirmed (user, 2026-12-12)", "community": 8, "community_name": "Hardscales (Escamaduras): character-creator variations", "source_file": "docs/lore/hardscales/variations.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_hardscales_variations_confirmed_user_2026_12_13", "label": "Confirmed (user, 2026-12-13)", "color": {"background": "#9C755F", "border": "#9C755F", "highlight": {"background": "#ffffff", "border": "#9C755F"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Confirmed (user, 2026-12-13)", "community": 8, "community_name": "Hardscales (Escamaduras): character-creator variations", "source_file": "docs/lore/hardscales/variations.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_hardscales_variations_hardscales_escamaduras_character_creator_variations", "label": "Hardscales (Escamaduras): character-creator variations", "color": {"background": "#9C755F", "border": "#9C755F", "highlight": {"background": "#ffffff", "border": "#9C755F"}}, "size": 30.0, "font": {"size": 12, "color": "#ffffff"}, "title": "Hardscales (Escamaduras): character-creator variations", "community": 8, "community_name": "Hardscales (Escamaduras): character-creator variations", "source_file": "docs/lore/hardscales/variations.md", "file_type": "document", "degree": 8}, {"id": "docs_lore_hardscales_variations_proposals_not_confirmed", "label": "Proposals (not confirmed)", "color": {"background": "#9C755F", "border": "#9C755F", "highlight": {"background": "#ffffff", "border": "#9C755F"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Proposals (not confirmed)", "community": 8, "community_name": "Hardscales (Escamaduras): character-creator variations", "source_file": "docs/lore/hardscales/variations.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_hardscales_variations_references", "label": "References", "color": {"background": "#9C755F", "border": "#9C755F", "highlight": {"background": "#ffffff", "border": "#9C755F"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "References", "community": 8, "community_name": "Hardscales (Escamaduras): character-creator variations", "source_file": "docs/lore/hardscales/variations.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_hardscales_variations_trial_user_2026_12_09_and_2026_12_10", "label": "Trial (user, 2026-12-09 and 2026-12-10)", "color": {"background": "#9C755F", "border": "#9C755F", "highlight": {"background": "#ffffff", "border": "#9C755F"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Trial (user, 2026-12-09 and 2026-12-10)", "community": 8, "community_name": "Hardscales (Escamaduras): character-creator variations", "source_file": "docs/lore/hardscales/variations.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_smiley_ones_variations", "label": "smiley_ones/variations.md", "color": {"background": "#BAB0AC", "border": "#BAB0AC", "highlight": {"background": "#ffffff", "border": "#BAB0AC"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "smiley_ones/variations.md", "community": 9, "community_name": "Smiley Ones: character-creator variations", "source_file": "docs/lore/smiley_ones/variations.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_smiley_ones_variations_confirmed", "label": "Confirmed", "color": {"background": "#BAB0AC", "border": "#BAB0AC", "highlight": {"background": "#ffffff", "border": "#BAB0AC"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Confirmed", "community": 9, "community_name": "Smiley Ones: character-creator variations", "source_file": "docs/lore/smiley_ones/variations.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_smiley_ones_variations_proposals_to_be_confirmed", "label": "Proposals (to be confirmed)", "color": {"background": "#BAB0AC", "border": "#BAB0AC", "highlight": {"background": "#ffffff", "border": "#BAB0AC"}}, "size": 12.5, "font": {"size": 0, "color": "#ffffff"}, "title": "Proposals (to be confirmed)", "community": 9, "community_name": "Smiley Ones: character-creator variations", "source_file": "docs/lore/smiley_ones/variations.md", "file_type": "document", "degree": 1}, {"id": "docs_lore_smiley_ones_variations_smiley_ones_sonrientes_character_creator_variations", "label": "Smiley Ones (Sonrientes): character-creator variations", "color": {"background": "#BAB0AC", "border": "#BAB0AC", "highlight": {"background": "#ffffff", "border": "#BAB0AC"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "Smiley Ones (Sonrientes): character-creator variations", "community": 9, "community_name": "Smiley Ones: character-creator variations", "source_file": "docs/lore/smiley_ones/variations.md", "file_type": "document", "degree": 3}];
+const RAW_EDGES = [{"from": "docs_player_movement", "to": "docs_player_movement_player_movement_current_state", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_player_movement_1_what_the_character_can_do", "to": "docs_player_movement_controls", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_player_movement_player_movement_current_state", "to": "docs_player_movement_1_what_the_character_can_do", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_player_movement_2_tunable_parameters_what_you_can_ask_me_to_adjust", "to": "docs_player_movement_foot_grip_suction_cup_foot_chameleon_foot", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_player_movement_2_tunable_parameters_what_you_can_ask_me_to_adjust", "to": "docs_player_movement_movement_and_climbing_in_player_visible_in_the_inspector", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_player_movement_2_tunable_parameters_what_you_can_ask_me_to_adjust", "to": "docs_player_movement_how_it_walks_constants_at_the_top_of_scripts_saurus_rig_gd", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_player_movement_player_movement_current_state", "to": "docs_player_movement_2_tunable_parameters_what_you_can_ask_me_to_adjust", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_player_movement_3_how_it_is_put_together", "to": "docs_player_movement_the_models", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_player_movement_3_how_it_is_put_together", "to": "docs_player_movement_running_with_the_model_s_animation_corrected_feet", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_player_movement_player_movement_current_state", "to": "docs_player_movement_3_how_it_is_put_together", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_player_movement_player_movement_current_state", "to": "docs_player_movement_4_test_level", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_player_movement_player_movement_current_state", "to": "docs_player_movement_5_test_tools", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_player_movement_player_movement_current_state", "to": "docs_player_movement_6_known_limitations_and_next_steps", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_menus", "to": "docs_menus_menus_title_screen_and_race_selection", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_menus_race_selection_screen", "to": "docs_menus_backdrops", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_menus_file_structure", "to": "docs_menus_changing_texts_or_adding_a_race", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_menus_race_selection_screen", "to": "docs_menus_character_creator", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_menus_menus_title_screen_and_race_selection", "to": "docs_menus_file_structure", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_menus_menus_title_screen_and_race_selection", "to": "docs_menus_flow", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_menus_menus_title_screen_and_race_selection", "to": "docs_menus_language", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_menus_menus_title_screen_and_race_selection", "to": "docs_menus_test_tools", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_menus_menus_title_screen_and_race_selection", "to": "docs_menus_race_selection_screen", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_menus_race_selection_screen", "to": "docs_menus_viewer", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_menus_race_selection_screen", "to": "docs_menus_which_model_each_race_uses", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_character_creator", "to": "docs_character_creator_character_creator", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_character_creator_character_creator", "to": "docs_character_creator_earthshakers_tiemblatierras_first_pass_2026_12_02", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_character_creator_character_creator", "to": "docs_character_creator_smiley_ones_sonrientes", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_character_creator_character_creator", "to": "docs_character_creator_pending_requested_not_done", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_character_creator_character_creator", "to": "docs_character_creator_hardscales_escamaduras_built_2026_12_04", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_character_creator_character_creator", "to": "docs_character_creator_how_it_works", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_character_creator_character_creator", "to": "docs_character_creator_redone_mouths_hardscales_escamaduras_2026_12_07", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_character_creator_character_creator", "to": "docs_character_creator_sixth_head_and_cubone_mask_trial_hardscales_escamaduras_2026_12_10", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_character_creator_character_creator", "to": "docs_character_creator_nose_horn_crest_and_mosaic_plates_hardscales_escamaduras_2026_12_12", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_character_creator_character_creator", "to": "docs_character_creator_colours_of_the_texture_hardscales_escamaduras_2026_12_06", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_character_creator_character_creator", "to": "docs_character_creator_rebuilding_the_meshes_blender_5_2", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_character_creator_character_creator", "to": "docs_character_creator_rules_for_every_race_decided_by_the_user", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_art_art_style", "to": "docs_art_art_style_art_style", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_art_art_style_pillars", "to": "docs_art_art_style_1_retro_in_the_look", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_art_art_style_pillars", "to": "docs_art_art_style_2_modern_in_the_feel", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_art_art_style_pillars", "to": "docs_art_art_style_3_vivid_colour_not_darkness", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_art_art_style_pillars", "to": "docs_art_art_style_4_brutal_in_tone", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_art_art_style_art_style", "to": "docs_art_art_style_what_to_avoid", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_art_art_style_art_style", "to": "docs_art_art_style_open_questions", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_art_art_style_art_style", "to": "docs_art_art_style_the_idea_in_one_sentence", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_art_art_style_art_style", "to": "docs_art_art_style_references", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_art_art_style_art_style", "to": "docs_art_art_style_pillars", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_art_art_style_art_style", "to": "docs_art_art_style_environments", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_art_art_style_art_style", "to": "docs_art_art_style_technical_implications", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_kaurkas", "to": "docs_lore_kaurkas_the_kaurkas", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_kaurkas_the_kaurkas", "to": "docs_lore_kaurkas_earthshakers_tiemblatierras", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_kaurkas_the_kaurkas", "to": "docs_lore_kaurkas_hardscales_escamaduras", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_kaurkas_the_kaurkas", "to": "docs_lore_kaurkas_notes_on_the_reference_images", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_kaurkas_the_kaurkas", "to": "docs_lore_kaurkas_open_questions", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_kaurkas_the_kaurkas", "to": "docs_lore_kaurkas_quick_comparison", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_kaurkas_the_kaurkas", "to": "docs_lore_kaurkas_smiley_ones_sonrientes", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "addons_meshy_godot_plugin_readme", "to": "addons_meshy_godot_plugin_readme_meshy_godot_plugin", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "addons_meshy_godot_plugin_readme_meshy_godot_plugin", "to": "addons_meshy_godot_plugin_readme_features", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "addons_meshy_godot_plugin_readme_meshy_godot_plugin", "to": "addons_meshy_godot_plugin_readme_installation", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "addons_meshy_godot_plugin_readme_meshy_godot_plugin", "to": "addons_meshy_godot_plugin_readme_usage", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "addons_meshy_godot_plugin_readme_meshy_godot_plugin", "to": "addons_meshy_godot_plugin_readme_support", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "claude", "to": "claude_rotm", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "claude_rotm", "to": "claude_graphify", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "claude_rotm", "to": "claude_meshes", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "claude_rotm", "to": "claude_tools", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "claude_rotm", "to": "claude_where_to_look", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_earthshakers_variations", "to": "docs_lore_earthshakers_variations_earthshakers_tiemblatierras_character_creator_variations", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_earthshakers_variations_earthshakers_tiemblatierras_character_creator_variations", "to": "docs_lore_earthshakers_variations_built_on_2026_12_02_first_pass_pending_approval", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_earthshakers_variations_character_creator_sliders_and_technical_approach", "to": "docs_lore_earthshakers_variations_technical_approach_proposal", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_earthshakers_variations_character_creator_sliders_and_technical_approach", "to": "docs_lore_earthshakers_variations_starting_meshy_prompt", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_earthshakers_variations_character_creator_sliders_and_technical_approach", "to": "docs_lore_earthshakers_variations_sliders", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_earthshakers_variations_earthshakers_tiemblatierras_character_creator_variations", "to": "docs_lore_earthshakers_variations_character_creator_sliders_and_technical_approach", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_earthshakers_variations_earthshakers_tiemblatierras_character_creator_variations", "to": "docs_lore_earthshakers_variations_confirmed", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_earthshakers_variations_earthshakers_tiemblatierras_character_creator_variations", "to": "docs_lore_earthshakers_variations_proposals_to_be_confirmed", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_earthshakers_variations_earthshakers_tiemblatierras_character_creator_variations", "to": "docs_lore_earthshakers_variations_technical_notes", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_earthshakers_variations_earthshakers_tiemblatierras_character_creator_variations", "to": "docs_lore_earthshakers_variations_high_definition_and_plate_packs_2026_12_09", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_earthshakers_variations_earthshakers_tiemblatierras_character_creator_variations", "to": "docs_lore_earthshakers_variations_requested_on_2026_12_02_not_done_yet", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_plan", "to": "docs_plan_work_plan", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_plan_work_plan", "to": "docs_plan_character_creator_approach", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_plan_work_plan", "to": "docs_plan_pending", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_plan_work_plan", "to": "docs_plan_phases", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_hardscales_variations", "to": "docs_lore_hardscales_variations_hardscales_escamaduras_character_creator_variations", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_hardscales_variations_hardscales_escamaduras_character_creator_variations", "to": "docs_lore_hardscales_variations_confirmed_user_2026_12_04_built_the_same_day", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_hardscales_variations_hardscales_escamaduras_character_creator_variations", "to": "docs_lore_hardscales_variations_confirmed_user_2026_12_05", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_hardscales_variations_hardscales_escamaduras_character_creator_variations", "to": "docs_lore_hardscales_variations_confirmed_user_2026_12_12", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_hardscales_variations_hardscales_escamaduras_character_creator_variations", "to": "docs_lore_hardscales_variations_confirmed_user_2026_12_13", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_hardscales_variations_hardscales_escamaduras_character_creator_variations", "to": "docs_lore_hardscales_variations_references", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_hardscales_variations_hardscales_escamaduras_character_creator_variations", "to": "docs_lore_hardscales_variations_proposals_not_confirmed", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_hardscales_variations_hardscales_escamaduras_character_creator_variations", "to": "docs_lore_hardscales_variations_trial_user_2026_12_09_and_2026_12_10", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_smiley_ones_variations", "to": "docs_lore_smiley_ones_variations_smiley_ones_sonrientes_character_creator_variations", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_smiley_ones_variations_smiley_ones_sonrientes_character_creator_variations", "to": "docs_lore_smiley_ones_variations_confirmed", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "docs_lore_smiley_ones_variations_smiley_ones_sonrientes_character_creator_variations", "to": "docs_lore_smiley_ones_variations_proposals_to_be_confirmed", "label": "contains", "title": "contains [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}];
+const LEGEND = [{"cid": 0, "color": "#4E79A7", "label": "Player movement: current state", "count": 14}, {"cid": 1, "color": "#F28E2B", "label": "Menus: title screen and race selection", "count": 12}, {"cid": 2, "color": "#E15759", "label": "Art style", "count": 13}, {"cid": 3, "color": "#76B7B2", "label": "The Kaurkas", "count": 8}, {"cid": 4, "color": "#59A14F", "label": "Meshy Godot Plugin", "count": 6}, {"cid": 5, "color": "#EDC948", "label": "ROTM", "count": 6}, {"cid": 6, "color": "#B07AA1", "label": "Earthshakers: character-creator variations", "count": 12}, {"cid": 7, "color": "#FF9DA7", "label": "Work plan", "count": 5}, {"cid": 8, "color": "#9C755F", "label": "Hardscales (Escamaduras): character-creator variations", "count": 9}, {"cid": 9, "color": "#BAB0AC", "label": "Smiley Ones: character-creator variations", "count": 4}, {"cid": 10, "color": "#4E79A7", "label": "Character creator", "count": 13}];
+
+// HTML-escape helper — prevents XSS when injecting graph data into innerHTML
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// Build vis datasets
+const nodesDS = new vis.DataSet(RAW_NODES.map((n, i) => ({
+  id: n.id, label: n.label, color: n.color, size: n.size,
+  font: n.font, title: n.title,
+  // Fermat/golden-angle spiral seed positions (#3699): spreading nodes out
+  // before physics runs keeps avoidOverlap from computing near-zero-distance
+  // repulsion that blows the BarnesHut recursion into a stack overflow on large
+  // graphs. `i` is the map index — physics still settles small graphs identically.
+  x: 30 * Math.sqrt(i) * Math.cos(i * 2.4),
+  y: 30 * Math.sqrt(i) * Math.sin(i * 2.4),
+  community: n.community, community_name: n.community_name,
+  source_file: n.source_file, file_type: n.file_type, degree: n.degree,
+  member_count: n.member_count,
+})));
+
+const edgesDS = new vis.DataSet(RAW_EDGES.map((e, i) => ({
+  id: i, from: e.from, to: e.to,
+  label: '',
+  title: e.title,
+  dashes: e.dashes,
+  width: e.width,
+  color: e.color,
+  arrows: { to: { enabled: true, scaleFactor: 0.5 } },
+})));
+
+const container = document.getElementById('graph');
+const network = new vis.Network(container, { nodes: nodesDS, edges: edgesDS }, {
+  physics: {
+    enabled: true,
+    solver: 'forceAtlas2Based',
+    forceAtlas2Based: {
+      gravitationalConstant: -60,
+      centralGravity: 0.005,
+      springLength: 120,
+      springConstant: 0.08,
+      damping: 0.4,
+      avoidOverlap: 0.8,
+    },
+    stabilization: { iterations: 200, fit: true },
+  },
+  interaction: {
+    hover: true,
+    tooltipDelay: 100,
+    hideEdgesOnDrag: true,
+    navigationButtons: false,
+    keyboard: false,
+  },
+  nodes: { shape: 'dot', borderWidth: 1.5 },
+  edges: { smooth: { type: 'continuous', roundness: 0.2 }, selectionWidth: 3 },
+});
+
+// Theme toggle (#3894): Light / Dark / System, persisted in localStorage.
+const THEME_KEY = 'graphify-theme';
+const themeMQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+let themeLabelColor = '#ffffff';  // matches the per-node font color set in Python
+function themePref() {
+  let p = null;
+  try { p = localStorage.getItem(THEME_KEY); } catch (e) {}
+  return (p === 'light' || p === 'dark' || p === 'system') ? p : null;
+}
+function applyTheme(pref) {
+  const t = pref === 'light' ? 'light' : (pref === 'system' && themeMQ && themeMQ.matches) ? 'light' : 'dark';
+  const root = document.documentElement;
+  if (!root) return;
+  root.setAttribute('data-theme', t);
+  document.querySelectorAll('[data-theme-choice]').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.dataset.themeChoice === (pref || 'dark')));
+  });
+  const labelColor = getComputedStyle(root).getPropertyValue('--node-label').trim();
+  if (labelColor && labelColor !== themeLabelColor) {
+    themeLabelColor = labelColor;
+    nodesDS.update(nodesDS.get().map(n => ({ id: n.id, font: Object.assign({}, n.font, { color: labelColor }) })));
+  }
+}
+document.querySelectorAll('[data-theme-choice]').forEach(b => {
+  b.addEventListener('click', () => {
+    const pref = b.dataset.themeChoice;
+    try { localStorage.setItem(THEME_KEY, pref); } catch (e) {}
+    applyTheme(pref);
+  });
+});
+if (themeMQ) {
+  const onSchemeChange = () => { if (themePref() === 'system') applyTheme('system'); };
+  if (themeMQ.addEventListener) themeMQ.addEventListener('change', onSchemeChange);
+  else if (themeMQ.addListener) themeMQ.addListener(onSchemeChange);
+}
+applyTheme(themePref());
+
+network.once('stabilizationIterationsDone', () => {
+  network.setOptions({ physics: { enabled: false } });
+});
+
+function showInfo(nodeId) {
+  const n = nodesDS.get(nodeId);
+  if (!n) return;
+  const neighborIds = network.getConnectedNodes(nodeId);
+  const neighborItems = neighborIds.map(nid => {
+    const nb = nodesDS.get(nid);
+    const color = nb ? nb.color.background : '#555';
+    return `<span class="neighbor-link" style="border-left-color:${esc(color)}" data-nid="${esc(nid)}">${esc(nb ? nb.label : nid)}</span>`;
+  }).join('');
+  const isMetaNode = !n.file_type && !n.source_file;
+  let html = `<div class="field"><b>${esc(n.label)}</b></div>`;
+  if (!isMetaNode) {
+    html += `<div class="field">Type: ${esc(n.file_type || 'unknown')}</div>`;
+  }
+  html += `<div class="field">Community: ${esc(n.community_name || '')}</div>`;
+  if (!isMetaNode) {
+    html += `<div class="field">Source: ${esc(n.source_file || '-')}</div>`;
+  } else if (n.member_count !== undefined && n.member_count !== null) {
+    html += `<div class="field">Members: ${esc(n.member_count)}</div>`;
+  }
+  html += `<div class="field">Degree: ${n.degree}</div>`;
+  if (neighborIds.length) {
+    html += `<div class="field" style="margin-top:8px;color:var(--text-2);font-size:11px">Neighbors (${neighborIds.length})</div><div id="neighbors-list">${neighborItems}</div>`;
+  }
+  document.getElementById('info-content').innerHTML = html;
+}
+
+function focusNode(nodeId) {
+  network.focus(nodeId, { scale: 1.4, animation: true });
+  network.selectNodes([nodeId]);
+  showInfo(nodeId);
+}
+
+// Neighbor links use a data attribute + one delegated listener rather than an
+// inline onclick. A node id/label sourced from a document or a scraped URL
+// (graphify add) can contain a double-quote; dropping the stringified id
+// unescaped into a quoted onclick both broke every link and allowed a hostile
+// source to inject an event handler into the local report (stored XSS, #1838).
+// esc() on data-nid keeps the value inside the attribute; the listener reads it
+// back verbatim. Bound to document so it survives the innerHTML rebuild that
+// recreates #neighbors-list on each showInfo().
+document.addEventListener('click', e => {
+  const el = e.target.closest('.neighbor-link');
+  if (el && el.dataset.nid !== undefined) focusNode(el.dataset.nid);
+});
+
+// Sidebar tooltips reuse vis-network's .vis-tooltip style and 100ms tooltipDelay.
+// Names get one only when CSS ellipsis truncates them (the full text is still in
+// the DOM); counts always get one, to say what the number is. Text is set with
+// textContent only (labels are untrusted). Delegated on document so rows rebuilt
+// later (search results, showInfo()) are covered.
+const sidebarTip = document.createElement('div');
+sidebarTip.className = 'vis-tooltip';
+sidebarTip.style.cssText = 'white-space: normal; max-width: 360px; overflow-wrap: break-word;';
+document.body.appendChild(sidebarTip);
+let sidebarTipTimer = null;
+let sidebarTipEl = null;    // element whose text the tooltip shows
+let sidebarTipZone = null;  // element the pointer must leave to hide it
+function hideSidebarTip() {
+  clearTimeout(sidebarTipTimer);
+  sidebarTip.style.visibility = 'hidden';
+  sidebarTip.textContent = '';
+  sidebarTipEl = sidebarTipZone = null;
+}
+document.addEventListener('mouseover', e => {
+  const zone = e.target.closest && e.target.closest('.legend-count, .legend-item, .search-item, .neighbor-link');
+  // Anywhere on a legend row except its count (dot, checkbox, gaps, padding)
+  // stands for the row's name, so moving within the row never re-triggers it.
+  const el = zone && zone.classList.contains('legend-item') ? zone.querySelector('.legend-label') : zone;
+  if (!el || el === sidebarTipEl) return;
+  hideSidebarTip();
+  const isCount = el.classList.contains('legend-count');
+  if (!isCount && el.scrollWidth <= el.clientWidth) return;
+  const text = isCount ? `${el.textContent} ${el.textContent === '1' ? 'node' : 'nodes'}` : el.textContent;
+  sidebarTipEl = el;
+  sidebarTipZone = zone;
+  const x = e.clientX, y = e.clientY;
+  sidebarTipTimer = setTimeout(() => {
+    sidebarTip.textContent = text;
+    sidebarTip.style.left = sidebarTip.style.top = '0px';  // measure at full max-width
+    sidebarTip.style.visibility = 'visible';
+    const w = sidebarTip.offsetWidth, h = sidebarTip.offsetHeight;
+    sidebarTip.style.left = Math.max(4, Math.min(x + 12, window.innerWidth - w - 4)) + 'px';
+    sidebarTip.style.top = (y + 16 + h > window.innerHeight ? Math.max(4, y - h - 8) : y + 16) + 'px';
+  }, 100);
+});
+document.addEventListener('mouseout', e => {
+  if (sidebarTipZone && !sidebarTipZone.contains(e.relatedTarget)) hideSidebarTip();
+});
+// A click rebuilds or hides the row (showInfo(), search pick) without a mouseout.
+document.addEventListener('mousedown', hideSidebarTip);
+
+// Track hovered node — hover detection is more reliable than click params
+let hoveredNodeId = null;
+network.on('hoverNode', params => {
+  hoveredNodeId = params.node;
+  container.style.cursor = 'pointer';
+});
+network.on('blurNode', () => {
+  hoveredNodeId = null;
+  container.style.cursor = 'default';
+});
+container.addEventListener('click', () => {
+  if (hoveredNodeId !== null) {
+    showInfo(hoveredNodeId);
+    network.selectNodes([hoveredNodeId]);
+  }
+});
+network.on('click', params => {
+  if (params.nodes.length > 0) {
+    showInfo(params.nodes[0]);
+  } else if (hoveredNodeId === null) {
+    document.getElementById('info-content').innerHTML = '<span class="empty">Click a node to inspect it</span>';
+  }
+});
+
+const searchInput = document.getElementById('search');
+const searchResults = document.getElementById('search-results');
+searchInput.addEventListener('input', () => {
+  const q = searchInput.value.toLowerCase().trim();
+  searchResults.innerHTML = '';
+  if (!q) { searchResults.style.display = 'none'; return; }
+  const matches = RAW_NODES.filter(n => n.label.toLowerCase().includes(q)).slice(0, 20);
+  if (!matches.length) { searchResults.style.display = 'none'; return; }
+  searchResults.style.display = 'block';
+  matches.forEach(n => {
+    const el = document.createElement('div');
+    el.className = 'search-item';
+    el.textContent = n.label;
+    el.style.borderLeft = `3px solid ${n.color.background}`;
+    el.style.paddingLeft = '8px';
+    el.onclick = () => {
+      network.focus(n.id, { scale: 1.5, animation: true });
+      network.selectNodes([n.id]);
+      showInfo(n.id);
+      searchResults.style.display = 'none';
+      searchInput.value = '';
+    };
+    searchResults.appendChild(el);
+  });
+});
+document.addEventListener('click', e => {
+  if (!searchResults.contains(e.target) && e.target !== searchInput)
+    searchResults.style.display = 'none';
+});
+
+const hiddenCommunities = new Set();
+
+const selectAllCb = document.getElementById('select-all-cb');
+
+function updateSelectAllState() {
+  const total = LEGEND.length;
+  const hidden = hiddenCommunities.size;
+  selectAllCb.checked = hidden === 0;
+  selectAllCb.indeterminate = hidden > 0 && hidden < total;
+}
+
+function toggleAllCommunities(hide) {
+  document.querySelectorAll('.legend-item').forEach(item => {
+    hide ? item.classList.add('dimmed') : item.classList.remove('dimmed');
+  });
+  document.querySelectorAll('.legend-cb').forEach(cb => {
+    cb.checked = !hide;
+  });
+  LEGEND.forEach(c => {
+    if (hide) hiddenCommunities.add(c.cid); else hiddenCommunities.delete(c.cid);
+  });
+  const updates = RAW_NODES.map(n => ({ id: n.id, hidden: hide }));
+  nodesDS.update(updates);
+  updateSelectAllState();
+}
+
+const legendEl = document.getElementById('legend');
+LEGEND.forEach(c => {
+  const item = document.createElement('div');
+  item.className = 'legend-item';
+  const cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.className = 'legend-cb';
+  cb.checked = true;
+  cb.addEventListener('change', (e) => {
+    e.stopPropagation();
+    if (cb.checked) {
+      hiddenCommunities.delete(c.cid);
+      item.classList.remove('dimmed');
+    } else {
+      hiddenCommunities.add(c.cid);
+      item.classList.add('dimmed');
+    }
+    const updates = RAW_NODES
+      .filter(n => n.community === c.cid)
+      .map(n => ({ id: n.id, hidden: !cb.checked }));
+    nodesDS.update(updates);
+    updateSelectAllState();
+  });
+  item.innerHTML = `<div class="legend-dot" style="background:${c.color}"></div>
+    <span class="legend-label">${c.label}</span>
+    <span class="legend-count">${c.count}</span>`;
+  item.prepend(cb);
+  item.onclick = (e) => {
+    if (e.target === cb) return;
+    cb.checked = !cb.checked;
+    cb.dispatchEvent(new Event('change'));
+  };
+  legendEl.appendChild(item);
+});
+</script>
+<script>
+// Render hyperedges as shaded regions
+const hyperedges = [];
+// afterDrawing passes ctx already transformed to network coordinate space.
+// Draw node positions raw — no manual pan/zoom/DPR math needed.
+
+// Andrew's monotone chain. Returns the hull in counter-clockwise order, which
+// is what the perimeter must be traced in. Collinear and duplicate points
+// collapse to the extremes, so degenerate member sets render as a segment
+// rather than a zero-area crossed path.
+function convexHull(pts) {
+    const p = pts.slice().sort((a, b) => (a.x - b.x) || (a.y - b.y));
+    if (p.length < 3) return p;
+    const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+    const build = seq => {
+        const out = [];
+        for (const q of seq) {
+            while (out.length >= 2 && cross(out[out.length - 2], out[out.length - 1], q) <= 0) out.pop();
+            out.push(q);
+        }
+        out.pop();
+        return out;
+    };
+    const hull = build(p).concat(build(p.slice().reverse()));
+    return hull.length >= 3 ? hull : p;
+}
+network.on('afterDrawing', function(ctx) {
+    hyperedges.forEach(h => {
+        // Legend toggles only set `hidden` on nodes; getPositions() still
+        // returns them, so skip hidden members or their hull lingers.
+        const positions = h.nodes
+            .filter(nid => { const n = nodesDS.get(nid); return n && n.hidden !== true; })
+            .map(nid => network.getPositions([nid])[nid])
+            .filter(p => p !== undefined);
+        if (positions.length < 2) return;
+        ctx.save();
+        ctx.globalAlpha = 0.12;
+        ctx.fillStyle = '#6366f1';
+        ctx.strokeStyle = '#6366f1';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        // Centroid and expanded hull in network coordinates.
+        // The perimeter must follow hull order, not h.nodes order: tracing the
+        // raw member order self-intersects whenever the layout does not happen
+        // to place members in angular order, filling as crossed wedges.
+        const cx = positions.reduce((s, p) => s + p.x, 0) / positions.length;
+        const cy = positions.reduce((s, p) => s + p.y, 0) / positions.length;
+        const hull = convexHull(positions);
+        const expanded = hull.map(p => ({
+            x: cx + (p.x - cx) * 1.15,
+            y: cy + (p.y - cy) * 1.15
+        }));
+        ctx.moveTo(expanded[0].x, expanded[0].y);
+        expanded.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalAlpha = 0.4;
+        ctx.stroke();
+        // Label
+        ctx.globalAlpha = 0.8;
+        ctx.fillStyle = '#4f46e5';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(h.label, cx, cy - 5);
+        ctx.restore();
+    });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="RaceData" format=3]
+
+[ext_resource type="Script" path="res://scripts/races/race_data.gd" id="1_data"]
+[ext_resource type="PackedScene" path="res://scenes/menus/race_select/backgrounds/earthshakers_bg.tscn" id="2_bg"]
+
+[resource]
+script = ExtResource("1_data")
+id = "earthshakers"
+height_m = 2.15
+mesh_name = "mesh_earthshaker"
+fallback_model = "res://imported_models/test_models/Crystal_Sentinel/Crystal_Sentinel.glb"
+background = ExtResource("2_bg")
+accent = Color(0.86, 0.58, 0.28, 1)
+creator_sliders = PackedStringArray("weight", "definition", "scales")
+creator_faces = 2
+creator_slots = PackedStringArray("tusks", "crest", "knuckles", "back", "plates")

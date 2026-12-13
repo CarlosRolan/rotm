@@ -3,8 +3,8 @@ class_name RaceCatalog
 ## `imported_models/**/<mesh_name>.glb`; until it is rigged, the test level plays the race's
 ## fallback model instead, and the selection screen says so.
 
-const RACES := ["res://data/races/tiemblatierras.tres", "res://data/races/escamaduras.tres",
-		"res://data/races/sonrientes.tres"]
+const RACES := ["res://data/races/earthshakers.tres", "res://data/races/hardscales.tres",
+		"res://data/races/smiley_ones.tres"]
 
 
 static func all() -> Array[RaceData]:
@@ -50,9 +50,9 @@ static func notice(race: RaceData) -> String:
 	var own := race_mesh(race)
 	var stand_in := model_name(fallback(race))
 	if own == "":
-		return "Aún no hay modelo de %s: se muestra «%s» de forma provisional." % [race.singular, stand_in]
+		return I18n.t("notice.no_mesh", [race.text("singular"), stand_in])
 	if not ModelCatalog.is_rigged(own):
-		return "Este modelo aún no tiene esqueleto, así que se ve en su pose por defecto. En la escena de pruebas se usará «%s»." % stand_in
+		return I18n.t("notice.no_skeleton", [stand_in])
 	return ""
 
 

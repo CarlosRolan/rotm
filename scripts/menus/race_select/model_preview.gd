@@ -1,13 +1,12 @@
 class_name ModelPreview
 extends Node3D
 ## Character viewer of the race-selection screen. Loads a model, scales it to the race's
-## height and stands it on the origin facing the camera (+Z). It turns at most MAX_YAW_DEG
-## either way (160 degrees in all); the camera's tilt is RaceSelect's job. Plays the
+## height and stands it on the origin facing the camera (+Z). It turns all the way
+## round; the camera's tilt is RaceSelect's job. Plays the
 ## model's own animations if it has any; otherwise it stays in its default pose.
 
 signal animations_changed(names: PackedStringArray)
 
-const MAX_YAW_DEG := 80.0
 const START_YAW_DEG := -20.0
 
 var yaw_target := deg_to_rad(START_YAW_DEG)
@@ -33,8 +32,7 @@ func turn(radians: float) -> void:
 
 
 func set_yaw(radians: float) -> void:
-	var limit := deg_to_rad(MAX_YAW_DEG)
-	yaw_target = clampf(radians, -limit, limit)
+	yaw_target = radians
 
 
 ## Shows the model at `path`, `height` metres tall. Returns false if it can't be loaded.
@@ -102,6 +100,8 @@ static func _bounds(root: Node3D) -> AABB:
 		while node != root and node is Node3D:
 			xf = (node as Node3D).transform * xf
 			node = node.get_parent()
+		if mi.name.begins_with("acc_"):
+			continue  # optional pieces must not change the model's size
 		var mesh_box := xf * mi.mesh.get_aabb()
 		box = mesh_box if first else box.merge(mesh_box)
 		first = false

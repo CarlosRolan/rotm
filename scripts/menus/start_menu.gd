@@ -33,17 +33,18 @@ func _ready() -> void:
 	title.add_theme_constant_override("outline_size", 12)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
-	var subtitle := MenuTheme.label("Los Kaurkas", 26, MenuTheme.BORDER)
+	var subtitle := MenuTheme.label(I18n.t("title.subtitle"), 26, MenuTheme.BORDER)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(subtitle)
 	var spacer := Control.new()
 	spacer.custom_minimum_size.y = 36
 	box.add_child(spacer)
 
-	var start := _button("Start", _on_start)
+	var start := _button(I18n.t("menu.start"), _on_start)
 	box.add_child(start)
 	box.add_child(_button("Debug", _on_debug))
-	box.add_child(_button("Salir", get_tree().quit))
+	box.add_child(_button(I18n.t("menu.settings"), _on_settings))
+	box.add_child(_button(I18n.t("menu.quit"), get_tree().quit))
 	start.grab_focus.call_deferred()
 
 
@@ -59,6 +60,10 @@ func _button(text: String, action: Callable) -> Button:
 func _on_start() -> void:
 	Session.clear()
 	get_tree().change_scene_to_file(ScenePaths.RACE_SELECT)
+
+
+func _on_settings() -> void:
+	get_tree().change_scene_to_file(ScenePaths.SETTINGS)
 
 
 func _on_debug() -> void:

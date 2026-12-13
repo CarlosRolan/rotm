@@ -44,7 +44,7 @@ func open() -> void:
 			first = button
 	if first == null:
 		var empty := Label.new()
-		empty.text = "No hay modelos con esqueleto en imported_models/"
+		empty.text = I18n.t("model_menu.none")
 		_list.add_child(empty)
 	_panel.visible = true
 	get_tree().paused = true
@@ -92,7 +92,7 @@ func _build() -> void:
 	_panel.add_child(box)
 
 	var title := Label.new()
-	title.text = "Modelo de prueba"
+	title.text = I18n.t("model_menu.title")
 	title.add_theme_font_size_override("font_size", 22)
 	box.add_child(title)
 
@@ -100,11 +100,11 @@ func _build() -> void:
 	box.add_child(_list)
 
 	var main_menu := Button.new()
-	main_menu.text = "Menú principal"
+	main_menu.text = I18n.t("model_menu.main_menu")
 	main_menu.pressed.connect(_to_main_menu)
 	box.add_child(main_menu)
 
 	var hint := Label.new()
-	hint.text = "Tab: abrir / cerrar este menú"
+	hint.text = I18n.t("model_menu.hint")
 	hint.modulate = Color(1, 1, 1, 0.55)
 	box.add_child(hint)

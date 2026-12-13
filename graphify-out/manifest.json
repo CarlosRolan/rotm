@@ -1,0 +1,302 @@
+{
+  ".claude/settings.json": {
+    "mtime": 1795434649.7778685,
+    "seen": 1795594744.9454966,
+    "ast_hash": "e2be2efe9109370c526b19dd71e5d885",
+    "semantic_hash": ""
+  },
+  "CLAUDE.md": {
+    "mtime": 1796735530.9246142,
+    "seen": 1796735533.5783029,
+    "ast_hash": "056f471e5e7d31df3f0fd6cb3ce3e163",
+    "semantic_hash": ""
+  },
+  "addons/meshy-godot-plugin/README.md": {
+    "mtime": 1782356229.0,
+    "seen": 1795594744.9455135,
+    "ast_hash": "3b0ec83066ec3d089771747709ac1c76",
+    "semantic_hash": ""
+  },
+  "docs/lore/kaurkas.md": {
+    "mtime": 1796735530.925619,
+    "seen": 1796735533.5783186,
+    "ast_hash": "bc82400f99f1b064082d2d6bc5e70879",
+    "semantic_hash": ""
+  },
+  "docs/menus.md": {
+    "mtime": 1796734852.5182698,
+    "seen": 1796734855.6878965,
+    "ast_hash": "1a48a6a239baaf033efc55f9277fb178",
+    "semantic_hash": ""
+  },
+  "addons/meshy-godot-plugin/Meshy_Icon_36.png": {
+    "mtime": 1782356229.0,
+    "seen": 1795594744.9455323,
+    "ast_hash": "e15f16aed3cc700a43ef79c0421fdffe",
+    "semantic_hash": ""
+  },
+  "icon.svg": {
+    "mtime": 1791886147.2573621,
+    "seen": 1795594744.9455607,
+    "ast_hash": "a16f2eed1b4496c4abf03d329708ba09",
+    "semantic_hash": ""
+  },
+  "docs/art/art_style.md": {
+    "mtime": 1796735530.9266202,
+    "seen": 1796735533.5783098,
+    "ast_hash": "e050b0c108b1a615bee8b23636336cd2",
+    "semantic_hash": ""
+  },
+  "docs/lore/earthshakers/variations.md": {
+    "mtime": 1796808076.207647,
+    "seen": 1796808079.2506442,
+    "ast_hash": "7b27896d941797983052bfb5600d34d9",
+    "semantic_hash": ""
+  },
+  "docs/lore/hardscales/variations.md": {
+    "mtime": 1797198236.061962,
+    "seen": 1797198247.0463274,
+    "ast_hash": "40274e332a6f50a3792cf86b17a32860",
+    "semantic_hash": ""
+  },
+  "docs/lore/smiley_ones/variations.md": {
+    "mtime": 1796734508.7504847,
+    "seen": 1796734855.687894,
+    "ast_hash": "65c02340fc23de2cb1d0d24d5c641170",
+    "semantic_hash": ""
+  },
+  "docs/plan.md": {
+    "mtime": 1796734508.7524846,
+    "seen": 1796734855.6878989,
+    "ast_hash": "44c50e0e62c623797ccccc431f859da6",
+    "semantic_hash": ""
+  },
+  "docs/player_movement.md": {
+    "mtime": 1796727633.6664877,
+    "seen": 1796727666.3577478,
+    "ast_hash": "134bb650747fada941f4990cb246ac2b",
+    "semantic_hash": ""
+  },
+  "data/i18n/strings.json": {
+    "mtime": 1797197541.8711257,
+    "seen": 1797198247.0463073,
+    "ast_hash": "0c412df7d1f8ce8f8cabbed5be355ae6",
+    "semantic_hash": ""
+  },
+  "docs/character_creator.md": {
+    "mtime": 1797199021.152691,
+    "seen": 1797199022.5212796,
+    "ast_hash": "27984bbe9157b03c649f6c431d10c675",
+    "semantic_hash": ""
+  },
+  "data/palettes/hardscales.json": {
+    "mtime": 1797198835.9058437,
+    "seen": 1797199022.52127,
+    "ast_hash": "3b0d24282058dd3e177038b9b3d8265b",
+    "semantic_hash": ""
+  },
+  "docs/art/references/earthshakers/earthshaker.png": {
+    "mtime": 1792779281.1806016,
+    "seen": 1796735533.5783315,
+    "ast_hash": "701cd4f72e334befd67f77ad47a6f969",
+    "semantic_hash": ""
+  },
+  "docs/art/references/earthshakers/earthshaker_bony_protrusions.webp": {
+    "mtime": 1792844251.2606223,
+    "seen": 1796735533.5783339,
+    "ast_hash": "89c47f9c70d3c17cf076573d8dd10090",
+    "semantic_hash": ""
+  },
+  "docs/art/references/earthshakers/earthshaker_legs.png": {
+    "mtime": 1792844584.0963557,
+    "seen": 1796735533.5783355,
+    "ast_hash": "4e6e3e5e3e3cd73e88cdf0b35b8aa96d",
+    "semantic_hash": ""
+  },
+  "docs/art/references/earthshakers/earthshaker_mouth_arms.png": {
+    "mtime": 1792844707.9302201,
+    "seen": 1796735533.5783372,
+    "ast_hash": "f3bf8c1fd8bdf2f0fb0d2601dd2add4a",
+    "semantic_hash": ""
+  },
+  "docs/art/references/hardscales/hardscale.png": {
+    "mtime": 1792779466.9715247,
+    "seen": 1796735533.5783389,
+    "ast_hash": "315b5f2202c4f00f8e4c3568c1dfc2ad",
+    "semantic_hash": ""
+  },
+  "docs/art/references/hardscales/hardscale2.png": {
+    "mtime": 1792843580.1268723,
+    "seen": 1796735533.57834,
+    "ast_hash": "d306aa4b0ced64cffba746f4fbf65584",
+    "semantic_hash": ""
+  },
+  "docs/art/references/hardscales/hardscale4.png": {
+    "mtime": 1792843783.723066,
+    "seen": 1796735533.578343,
+    "ast_hash": "9b2ca5c4bc35a708ecdb1d2ce75d7165",
+    "semantic_hash": ""
+  },
+  "docs/art/references/hardscales/hardscale_front_broad.png": {
+    "mtime": 1796422039.5161312,
+    "seen": 1796735533.5783443,
+    "ast_hash": "4661c6627910dbcd993f3f24c79138c5",
+    "semantic_hash": ""
+  },
+  "docs/art/references/hardscales/hardscale_front_slender.png": {
+    "mtime": 1796422039.542292,
+    "seen": 1796735533.578346,
+    "ast_hash": "84214c68a007c3977bb5761671305ff9",
+    "semantic_hash": ""
+  },
+  "docs/art/references/hardscales/hardscale_front_slender2.png": {
+    "mtime": 1796422039.5668614,
+    "seen": 1796735533.5783474,
+    "ast_hash": "dc854b1d0f998fa910fc9615f1dfcbff",
+    "semantic_hash": ""
+  },
+  "docs/art/references/hardscales/hardscale_low_poly.png": {
+    "mtime": 1792843602.9466684,
+    "seen": 1796735533.578349,
+    "ast_hash": "50d0116f882ec7343c25ba51874c8288",
+    "semantic_hash": ""
+  },
+  "docs/art/references/hardscales/ref_gorrok_scale_dome.jpg": {
+    "mtime": 1796557924.2830367,
+    "seen": 1796735533.5783505,
+    "ast_hash": "f9f8740e7ab0e5017bf4c6d7d510fc8a",
+    "semantic_hash": ""
+  },
+  "docs/art/references/hardscales/ref_gorrok_white_club.webp": {
+    "mtime": 1796557924.309169,
+    "seen": 1796735533.5783525,
+    "ast_hash": "b9ba99c3c700d189caaf5ee50913c2a2",
+    "semantic_hash": ""
+  },
+  "docs/art/references/hardscales/ref_kroqgar_sketch_crest.jpg": {
+    "mtime": 1796557924.255934,
+    "seen": 1796735533.578354,
+    "ast_hash": "71e10bbebf2e90c6e17300c94842411e",
+    "semantic_hash": ""
+  },
+  "docs/art/references/hardscales/ref_saurus_dark_blue.webp": {
+    "mtime": 1796488506.2730865,
+    "seen": 1796735533.5783553,
+    "ast_hash": "fadc60588b4505cf612a6a678ca23e13",
+    "semantic_hash": ""
+  },
+  "docs/art/references/hardscales/ref_saurus_drawing_charging.jpg": {
+    "mtime": 1796488505.7752855,
+    "seen": 1796735533.5783567,
+    "ast_hash": "5f67ee7b6fd362c2b20acae884d6a931",
+    "semantic_hash": ""
+  },
+  "docs/art/references/hardscales/ref_saurus_head_crowned.jpg": {
+    "mtime": 1796488505.6141183,
+    "seen": 1796735533.5783582,
+    "ast_hash": "e3edf82c231aa2ca0ffd4ab1c8530102",
+    "semantic_hash": ""
+  },
+  "docs/art/references/hardscales/ref_saurus_miniature_snout_plate.jpg": {
+    "mtime": 1796488505.6947074,
+    "seen": 1796735533.5783598,
+    "ast_hash": "5a58e2b98564c3245ee53af89203d860",
+    "semantic_hash": ""
+  },
+  "docs/art/references/hardscales/ref_saurus_pale_crouch.jpg": {
+    "mtime": 1796488506.0781987,
+    "seen": 1796735533.5783613,
+    "ast_hash": "5f99a440020d562906d3c09a7a2b6747",
+    "semantic_hash": ""
+  },
+  "docs/art/references/hardscales/ref_saurus_plate_warrior.jpg": {
+    "mtime": 1796488506.35721,
+    "seen": 1796735533.578363,
+    "ast_hash": "5d4209b3c267a7c06a6c585a3a265a56",
+    "semantic_hash": ""
+  },
+  "docs/art/references/hardscales/ref_saurus_shield_profile.jpg": {
+    "mtime": 1796488505.8763094,
+    "seen": 1796735533.5783644,
+    "ast_hash": "779dda08234cc0a25ace687f9379c148",
+    "semantic_hash": ""
+  },
+  "docs/art/references/hardscales/ref_saurus_underwater.jpg": {
+    "mtime": 1796488505.9762597,
+    "seen": 1796735533.578366,
+    "ast_hash": "34c541866345538e8380ec6f207795f0",
+    "semantic_hash": ""
+  },
+  "docs/art/references/hardscales/ref_saurus_white_spiked.jpg": {
+    "mtime": 1796488506.1770935,
+    "seen": 1796735533.5783675,
+    "ast_hash": "6f8a2d6b5bf53d00f5082bd8556419cb",
+    "semantic_hash": ""
+  },
+  "docs/art/references/smiley_ones/smiley_one_0.png": {
+    "mtime": 1792779432.3253229,
+    "seen": 1796735533.5783687,
+    "ast_hash": "5a8ea5fd883727955e952f18f9881ab2",
+    "semantic_hash": ""
+  },
+  "docs/art/references/smiley_ones/smiley_one_1.png": {
+    "mtime": 1792779439.2556672,
+    "seen": 1796735533.5783703,
+    "ast_hash": "330187fc3f91fb5f8b6979c78a126e2a",
+    "semantic_hash": ""
+  },
+  "docs/art/references/smiley_ones/smiley_one_4.png": {
+    "mtime": 1792779444.4232798,
+    "seen": 1796735533.5783715,
+    "ast_hash": "a796edf38b55d6ed16d43eda73cc05a6",
+    "semantic_hash": ""
+  },
+  "docs/art/references/smiley_ones/smiley_one_front.png": {
+    "mtime": 1792779420.0132673,
+    "seen": 1796735533.5783732,
+    "ast_hash": "65d4d213cc71548068b96a31a32f14d6",
+    "semantic_hash": ""
+  },
+  "docs/art/references/smiley_ones/smiley_one_profile.png": {
+    "mtime": 1792779410.5291698,
+    "seen": 1796735533.5783756,
+    "ast_hash": "f0c2aa5966404be7c0f86feda7fbfe66",
+    "semantic_hash": ""
+  },
+  "docs/art/references/earthshakers/earthshaker_plates.jpg": {
+    "mtime": 1796488712.235578,
+    "seen": 1796806320.748568,
+    "ast_hash": "5783876c68f1c940288134190a9f2280",
+    "semantic_hash": ""
+  },
+  "docs/art/references/hardscales/hardsclae_low_poly copy.png": {
+    "mtime": 1796419814.5080469,
+    "seen": 1796806320.7485857,
+    "ast_hash": "f75ac9dde8f42f26506d2164bd058e39",
+    "semantic_hash": ""
+  },
+  "docs/art/references/hardscales/hardsclae_low_poly.png": {
+    "mtime": 1796419814.5080469,
+    "seen": 1796806320.7485878,
+    "ast_hash": "f75ac9dde8f42f26506d2164bd058e39",
+    "semantic_hash": ""
+  },
+  "docs/art/references/hardscales/bone_plate_mosaic.png": {
+    "mtime": 1793375527.1037352,
+    "seen": 1797087462.442795,
+    "ast_hash": "94c0bc2ba6f34de3d6c20f0d531b068c",
+    "semantic_hash": ""
+  },
+  "docs/art/references/hardscales/bone_plate_shield.png": {
+    "mtime": 1793375480.716235,
+    "seen": 1797087462.4427977,
+    "ast_hash": "34114f53910dfae685114f30e24c9214",
+    "semantic_hash": ""
+  },
+  "docs/art/references/hardscales/nose_horn_front.png": {
+    "mtime": 1793375440.1710558,
+    "seen": 1797087462.4428225,
+    "ast_hash": "4901e2d545c1bd4fceb0f452f3f36286",
+    "semantic_hash": ""
+  }
+}

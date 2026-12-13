@@ -2,13 +2,15 @@ extends Node3D
 ## Race-selection screen: pick one of the three Kaurka subraces, see it standing in its own
 ## setting, turn it around, read its lore and enter the test level with it.
 ##
-## Drag with the mouse to turn the model (160 degrees) and tilt the camera (15 degrees up
-## or down). Esc goes back to the title screen.
+## Drag with the mouse to turn the model (all the way round) and tilt the camera (up to 15
+## degrees, never low enough to go through the floor). Esc goes back to the title screen.
 ##
 ## Debug: `-- --race=<id> --shot-yaw=<deg> --shot-pitch=<deg> --anim=<name|pose> --no-ui` set
-## the starting view (for screenshots with tools/scene_shot.gd).
+## the starting view (for screenshots with tools/scene_shot.gd);
+## `--creator` opens the Customize tab.
 
 const MAX_PITCH_DEG := 15.0
+const CAMERA_MIN_HEIGHT := 0.35  ## metres above the floor
 const DRAG_SPEED := 0.006  ## radians per pixel
 const FOV := 38.0
 const LEFT_PANEL := Rect2(32, -170, 300, 340)
@@ -34,6 +36,9 @@ var _height_label: Label
 var _strength_label: Label
 var _notice_label: Label
 var _anim_box: HBoxContainer
+var _lore_tab: Button
+var _creator_tab: Button
+var _creator: CharacterCreator
 var _fade: ColorRect
 var _ui_layer: CanvasLayer
 
@@ -57,7 +62,9 @@ func _ready() -> void:
 	if args.has("shot-yaw"):
 		_preview.set_yaw(deg_to_rad(float(args["shot-yaw"])))
 	if args.has("shot-pitch"):
-		_pitch_target = deg_to_rad(clampf(float(args["shot-pitch"]), -MAX_PITCH_DEG, MAX_PITCH_DEG))
+		_set_pitch(deg_to_rad(float(args["shot-pitch"])))
+	if args.has("creator"):
+		_creator_tab.button_pressed = true
 	if args.has("no-ui"):
 		_ui_layer.visible = false
 	if args.has("anim"):
@@ -93,8 +100,14 @@ func _input(event: InputEvent) -> void:
 		_dragging = false
 	elif event is InputEventMouseMotion:
 		_preview.turn(event.relative.x * DRAG_SPEED)
-		var limit := deg_to_rad(MAX_PITCH_DEG)
-		_pitch_target = clampf(_pitch_target - event.relative.y * DRAG_SPEED, -limit, limit)
+		_set_pitch(_pitch_target - event.relative.y * DRAG_SPEED)
+
+
+## A positive pitch swings the camera down, so it stops before reaching the floor.
+func _set_pitch(radians: float) -> void:
+	var limit := deg_to_rad(MAX_PITCH_DEG)
+	var floor_limit := asin(clampf((_focus_height - CAMERA_MIN_HEIGHT) / _distance, 0.0, 1.0))
+	_pitch_target = clampf(radians, -limit, minf(limit, floor_limit))
 
 
 ## Picks a race; the backdrop and model swap behind a short fade to black.
@@ -124,15 +137,21 @@ func _show_race(race: RaceData) -> void:
 	_preview.show_model(RaceCatalog.preview_model(race), race.height_m)
 	_focus_height = race.height_m * 0.55
 	_distance = race.height_m * 2.25 + 0.3
+	_set_pitch(_pitch_target)  # a smaller race has a lower floor limit
 	_snap_camera = true
 
-	_name_label.text = race.display_name
+	_name_label.text = race.text("name")
 	_name_label.add_theme_color_override("font_color", race.accent)
-	_epithet_label.text = race.epithet
-	_lore_text.text = race.lore
+	_epithet_label.text = race.text("epithet")
+	_lore_text.text = race.text("lore")
 	_lore_text.scroll_to_line(0)
-	_height_label.text = race.height_text
-	_strength_label.text = race.strength
+	var has_creator := not race.creator_sliders.is_empty()
+	_lore_tab.get_parent().visible = has_creator
+	if not has_creator:
+		_lore_tab.button_pressed = true
+	_creator.setup(race, _preview)
+	_height_label.text = race.text("height")
+	_strength_label.text = race.text("strength")
 	_notice_label.text = RaceCatalog.notice(race)
 	_notice_label.visible = _notice_label.text != ""
 
@@ -150,13 +169,13 @@ func _on_animations_changed(names: PackedStringArray) -> void:
 	for child in _anim_box.get_children():
 		child.queue_free()
 	if names.is_empty():
-		_anim_box.add_child(MenuTheme.label("Sin animaciones: pose por defecto", 15, MenuTheme.MUTED))
+		_anim_box.add_child(MenuTheme.label(I18n.t("race_select.no_animations"), 15, MenuTheme.MUTED))
 		return
-	_anim_box.add_child(MenuTheme.label("Animación:", 15, MenuTheme.MUTED))
+	_anim_box.add_child(MenuTheme.label(I18n.t("race_select.animation"), 15, MenuTheme.MUTED))
 	var group := ButtonGroup.new()
 	for anim_name in names:
 		_anim_box.add_child(_anim_button(anim_name, anim_name, group))
-	_anim_box.add_child(_anim_button("Pose por defecto", "", group))
+	_anim_box.add_child(_anim_button(I18n.t("race_select.default_pose"), "", group))
 
 
 func _anim_button(text: String, anim_name: String, group: ButtonGroup) -> Button:
@@ -182,7 +201,7 @@ func _build_ui() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_ui_layer.add_child(root)
 
-	var title := MenuTheme.label("ELIGE TU RAZA", 30)
+	var title := MenuTheme.label(I18n.t("race_select.title"), 30)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_dock(title, Vector4(0.5, 0, 0.5, 0), Vector4(-300, 18, 300, 64))
 	root.add_child(title)
@@ -194,7 +213,7 @@ func _build_ui() -> void:
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 10)
 	left.add_child(list)
-	list.add_child(MenuTheme.label("KAURKAS", 16, MenuTheme.BORDER))
+	list.add_child(MenuTheme.label(I18n.t("race_select.kaurkas"), 16, MenuTheme.BORDER))
 	var group := ButtonGroup.new()
 	for race in _races:
 		var button := _race_button(race, group)
@@ -213,26 +232,50 @@ func _build_ui() -> void:
 	_epithet_label = MenuTheme.label("", 18, MenuTheme.MUTED)
 	info.add_child(_epithet_label)
 	info.add_child(HSeparator.new())
+	var tabs := HBoxContainer.new()
+	info.add_child(tabs)
+	var tab_group := ButtonGroup.new()
+	_lore_tab = _tab_button("race_select.lore_tab", tab_group)
+	_creator_tab = _tab_button("race_select.customize_tab", tab_group)
+	tabs.add_child(_lore_tab)
+	tabs.add_child(_creator_tab)
 	_lore_text = RichTextLabel.new()
 	_lore_text.bbcode_enabled = true
 	_lore_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_lore_text.add_theme_font_size_override("normal_font_size", 16)
 	_lore_text.add_theme_font_size_override("bold_font_size", 16)
 	info.add_child(_lore_text)
-	info.add_child(HSeparator.new())
+	_creator = CharacterCreator.new()
+	_creator.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var creator_scroll := ScrollContainer.new()  # a race can have more options than fit
+	creator_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	creator_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	creator_scroll.visible = false
+	creator_scroll.add_child(_creator)
+	info.add_child(creator_scroll)
+	var footer := VBoxContainer.new()  # stats, hidden (with the epithet) while customizing
+	footer.add_theme_constant_override("separation", 8)
+	info.add_child(footer)
+	_creator_tab.toggled.connect(func(on: bool) -> void:
+		creator_scroll.visible = on
+		_epithet_label.visible = not on
+		_lore_text.visible = not on
+		footer.visible = not on)
+	_lore_tab.button_pressed = true
+	footer.add_child(HSeparator.new())
 	var stats := GridContainer.new()
 	stats.columns = 2
 	stats.add_theme_constant_override("h_separation", 16)
-	info.add_child(stats)
-	stats.add_child(MenuTheme.label("Altura", 16, MenuTheme.MUTED))
+	footer.add_child(stats)
+	stats.add_child(MenuTheme.label(I18n.t("race_select.height"), 16, MenuTheme.MUTED))
 	_height_label = MenuTheme.label("", 16)
 	stats.add_child(_height_label)
-	stats.add_child(MenuTheme.label("Destaca en", 16, MenuTheme.MUTED))
+	stats.add_child(MenuTheme.label(I18n.t("race_select.excels_at"), 16, MenuTheme.MUTED))
 	_strength_label = MenuTheme.label("", 16)
 	stats.add_child(_strength_label)
 	_notice_label = MenuTheme.label("", 14, NOTICE_COLOUR)
 	_notice_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	info.add_child(_notice_label)
+	footer.add_child(_notice_label)
 
 	# Bottom: animations and how to turn the model.
 	var bottom := VBoxContainer.new()
@@ -244,19 +287,19 @@ func _build_ui() -> void:
 	_anim_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	_anim_box.add_theme_constant_override("separation", 8)
 	bottom.add_child(_anim_box)
-	var hint := MenuTheme.label("Arrastra con el ratón para girar el modelo", 14, MenuTheme.MUTED)
+	var hint := MenuTheme.label(I18n.t("race_select.hint"), 14, MenuTheme.MUTED)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	bottom.add_child(hint)
 
 	var back := Button.new()
-	back.text = "Volver"
+	back.text = I18n.t("race_select.back")
 	back.add_theme_font_size_override("font_size", 20)
 	back.pressed.connect(_back)
 	_dock(back, Vector4(0, 1, 0, 1), Vector4(MARGIN, -84, MARGIN + 180, -30))
 	root.add_child(back)
 
 	var enter := Button.new()
-	enter.text = "Entrar"
+	enter.text = I18n.t("race_select.enter")
 	enter.add_theme_font_size_override("font_size", 28)
 	enter.pressed.connect(_enter)
 	_dock(enter, Vector4(1, 1, 1, 1), Vector4(-MARGIN - 300, -96, -MARGIN, -30))
@@ -270,6 +313,16 @@ func _build_ui() -> void:
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	fade_layer.add_child(_fade)
+
+
+func _tab_button(key: String, group: ButtonGroup) -> Button:
+	var button := Button.new()
+	button.text = I18n.t(key)
+	button.toggle_mode = true
+	button.button_group = group
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.add_theme_font_size_override("font_size", 16)
+	return button
 
 
 ## Toggle button with the race's name and epithet, outlined in its colour when chosen.
@@ -289,10 +342,10 @@ func _race_button(race: RaceData, group: ButtonGroup) -> Button:
 	texts.set_anchors_preset(Control.PRESET_FULL_RECT)
 	texts.offset_left = 16
 	button.add_child(texts)
-	var name_label := MenuTheme.label(race.display_name, 22)
+	var name_label := MenuTheme.label(race.text("name"), 22)
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texts.add_child(name_label)
-	var epithet := MenuTheme.label(race.epithet, 14, MenuTheme.MUTED)
+	var epithet := MenuTheme.label(race.text("epithet"), 14, MenuTheme.MUTED)
 	epithet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texts.add_child(epithet)
 	return button

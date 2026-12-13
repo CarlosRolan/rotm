@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RaceData" format=3]
+
+[ext_resource type="Script" path="res://scripts/races/race_data.gd" id="1_data"]
+[ext_resource type="PackedScene" path="res://scenes/menus/race_select/backgrounds/smiley_ones_bg.tscn" id="2_bg"]
+
+[resource]
+script = ExtResource("1_data")
+id = "smiley_ones"
+height_m = 1.65
+mesh_name = "mesh_smiley_one"
+fallback_model = "res://imported_models/test_models/Crystal_Sentinel/Crystal_Sentinel.glb"
+background = ExtResource("2_bg")
+accent = Color(0.55, 0.88, 0.32, 1)

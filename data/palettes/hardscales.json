@@ -1,0 +1,48 @@
+{
+  "mask": "res://imported_models/hardscales/mesh_hardscale/mesh_hardscale_mask.png",
+  "mask_note": "R scales, G belly and chest, B bone (plates, horns, claws, teeth), A eyes. Made by work/make_palette.py, which also fills 'source'.",
+  "source": {
+    "scale_color": 0.1175,
+    "belly_color": 0.3479,
+    "bone_color": 0.4639,
+    "eye_color": 0.1875
+  },
+  "eye_glow": 0.55,
+  "eye_roughness": 0.12,
+  "colors": {
+    "scale_color": [
+      null,
+      "#2a86c8",
+      "#c9cdc2",
+      "#4e5c2c"
+    ],
+    "belly_color": [
+      null,
+      "#4d2b63",
+      "#86b82c"
+    ],
+    "bone_color": [
+      null,
+      "#1b191d",
+      "#93a56f"
+    ],
+    "eye_color": [
+      null,
+      "#8fae22",
+      "#7d0b10"
+    ]
+  },
+  "contrast": {
+    "scale_color": 0.9,
+    "belly_color": 1.7,
+    "bone_color": 1.3,
+    "eye_color": 1.0
+  },
+  "masks": {
+    "hardscale_skin_head1": "res://imported_models/hardscales/mesh_hardscale/mesh_hardscale_mask_head1.png",
+    "hardscale_skin_head2": "res://imported_models/hardscales/mesh_hardscale/mesh_hardscale_mask_head2.png",
+    "hardscale_skin_head3": "res://imported_models/hardscales/mesh_hardscale/mesh_hardscale_mask_head3.png",
+    "hardscale_skin_head4": "res://imported_models/hardscales/mesh_hardscale/mesh_hardscale_mask_head4.png",
+    "hardscale_skin_head5": "res://imported_models/hardscales/mesh_hardscale/mesh_hardscale_mask_head5.png"
+  }
+}

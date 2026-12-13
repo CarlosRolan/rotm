@@ -22,6 +22,14 @@ var segments := [
 	["run stones high", 3.0, 0.0, 4.5, Vector3(-18, 0, 1)],
 	["run ramp 30 up", 2.0, 0.0, 4.5, Vector3(19, 0, 1)],
 	["run ramp 20 down", 2.0, 180.0, 4.5, Vector3(14.5, 2.2, -9.5)],
+	# Staircases (see test_level.gd: the row of ten starts at x 36, 3.4 m apart; the odd
+	# ones at z -27). They are 1.8 m tall: "top" says whether the player got up.
+	["walk stairs 0.15", 5.0, 0.0, 2.0, Vector3(39.4, 0, -1)],
+	["run stairs 0.30", 3.5, 0.0, 4.5, Vector3(49.6, 0, -1)],
+	["run stairs 0.45", 3.0, 0.0, 4.5, Vector3(59.8, 0, -1)],
+	["run stairs 0.50", 2.0, 0.0, 4.5, Vector3(63.2, 0, -1)],
+	["run stairs irregular", 4.0, 0.0, 4.5, Vector3(36, 0, -25)],
+	["walk narrow treads", 4.0, 0.0, 2.0, Vector3(45, 0, -25)],
 ]
 var stats := {}
 
@@ -40,7 +48,7 @@ func _start(i: int):
 		player.global_position = s[4]
 		player.velocity = Vector3.ZERO
 		rig.reset_feet()
-	stats = {"max_dist": 0.0, "max_planted": 0.0, "emergency": 0, "frames": 0, "speed": 0.0, "air": 0, "air_frames": 0, "last_mode": 0, "steep": 0.0, "tilt": 0.0}
+	stats = {"max_dist": 0.0, "max_planted": 0.0, "emergency": 0, "frames": 0, "speed": 0.0, "air": 0, "air_frames": 0, "last_mode": 0, "steep": 0.0, "tilt": 0.0, "top": player.global_position.y}
 
 func _tick():
 	if seg < 0:
@@ -64,6 +72,7 @@ func _tick():
 		stats.air_frames += 1
 		if stats.last_mode != 1: stats.air += 1
 	stats.last_mode = rig.mode
+	stats.top = maxf(stats.top, player.global_position.y)
 	if t > 0.3 and rig.mode == 0:
 		var spd := Vector2(player.velocity.x, player.velocity.z).length()
 		stats.speed += spd
@@ -83,8 +92,9 @@ func _tick():
 			else:
 				f.set_meta("planted", 0.0)
 	if t >= s[1]:
-		print("%-18s avg %.1f m/s | foot max dist from hip %.2f m | longest stance while moving %.2f s | out-of-reach %d | foothold max %.0f° foot tilt max %.0f°" % [
-			s[0], stats.speed / maxf(stats.frames, 1), stats.max_dist, stats.max_planted, stats.emergency, stats.steep, stats.tilt])
+		print("%-20s avg %.1f m/s | foot max dist from hip %.2f m | longest stance while moving %.2f s | out-of-reach %d | foothold max %.0f° foot tilt max %.0f° | air %d | top %.2f m" % [
+			s[0], stats.speed / maxf(stats.frames, 1), stats.max_dist, stats.max_planted, stats.emergency, stats.steep, stats.tilt,
+			stats.air, stats.top])
 		if seg + 1 >= segments.size():
 			quit()
 		else:
