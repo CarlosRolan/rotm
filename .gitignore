@@ -4,3 +4,10 @@
 
 # Meshes (3D models from Meshy etc.) are kept local, not uploaded
 imported_models/
+
+# graphify cache and local state (the graph itself is committed)
+graphify-out/cache/
+graphify-out/.graphify_*
+
+# local editor settings
+.vscode/
